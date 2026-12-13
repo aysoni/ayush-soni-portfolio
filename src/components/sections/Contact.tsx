@@ -376,10 +376,6 @@ export function Contact() {
                   </>
                 )}
               </button>
-
-              <div className="form-note">
-                <i className="fas fa-lock" /> Sends directly to {personal.email}
-              </div>
             </form>
           )}
         </motion.div>
