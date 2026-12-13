@@ -106,7 +106,7 @@ export const skillCapabilities: SkillGroup[] = [
     tier: 'AI-Augmented & Practices',
     description: 'AI engineering workflows and architectural practices that accelerate delivery with high code quality.',
     skills: [
-      { name: 'AI-Assisted Development', icon: 'fas fa-robot', tier: 'AI-Augmented', tools: ['Claude (Anthropic)', 'Amazon Q Developer', 'Prompt Engineering'], filled: 4, total: 5 },
+      { name: 'AI-Assisted Development', icon: 'fas fa-robot', tier: 'AI-Augmented', tools: ['Claude (Anthropic)', 'Kiro IDE/CLI', 'Prompt Engineering'], filled: 4, total: 5 },
       { name: 'AI Code Review & Testing', icon: 'fas fa-code', tier: 'AI-Augmented', tools: ['Scaffolding', 'Debugging', 'Unit Test Generation'], filled: 4, total: 5 },
       { name: 'Architecture & Practices', icon: 'fas fa-sitemap', tier: 'AI-Augmented', tools: ['REST API Design', 'SQL Optimisation', 'Agile & Prod Support'], filled: 5, total: 5 },
     ],
