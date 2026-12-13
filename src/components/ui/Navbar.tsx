@@ -17,15 +17,34 @@ const mainLinks = [
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [scrollProgress, setScrollProgress] = useState(0)
   const pathname = usePathname()
   const [activeSection, setActiveSection] = useState<string>('hero')
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    if (open) window.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
     }
   }, [open])
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY
+      setScrolled(y > 24)
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight
+      setScrollProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     if (pathname?.startsWith('/blog')) {
@@ -88,7 +107,12 @@ export function Navbar() {
       </div>
 
       {/* Navbar */}
-      <nav id="navbar">
+      <nav id="navbar" className={scrolled ? 'scrolled' : ''}>
+        <div
+          className="nav-progress"
+          aria-hidden
+          style={{ width: '100%', transform: `scaleX(${scrollProgress})` }}
+        />
         {/* Logo */}
         <Link href="/" className="nav-logo">
           <span className="king-crown" aria-hidden>
@@ -128,7 +152,8 @@ export function Navbar() {
           <button
             type="button"
             className={`hamburger ${open ? 'active' : ''}`}
-            aria-label="Toggle menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
             onClick={toggleMenu}
           >
             <span />

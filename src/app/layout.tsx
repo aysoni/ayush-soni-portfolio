@@ -6,7 +6,7 @@ import { AppChrome } from '@/components/ui/AppChrome'
 export const metadata: Metadata = {
   title: 'Ayush Soni — Backend Software Engineer',
   description:
-    '2+ years building scalable Java & Spring Boot microservices for enterprise platforms.',
+    '~3 years building scalable Java & Spring Boot microservices for enterprise platforms.',
   keywords: ['Java', 'Spring Boot', 'Microservices', 'Backend Engineer', 'Kafka', 'PostgreSQL'],
 }
 

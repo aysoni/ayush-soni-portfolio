@@ -43,36 +43,48 @@ export function BackgroundCanvas() {
     const geo = new THREE.BufferGeometry()
     const pos = new Float32Array(N * 3)
     const col = new Float32Array(N * 3)
+    const colorBuckets = new Uint8Array(N)
     for (let i = 0; i < N; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 140
       pos[i * 3 + 1] = (Math.random() - 0.5) * 140
       pos[i * 3 + 2] = (Math.random() - 0.5) * 90
       const t = Math.random()
-      if (t < 0.45) {
-        col[i * 3] = 0.96
-        col[i * 3 + 1] = 0.77
-        col[i * 3 + 2] = 0.09
-      } else if (t < 0.7) {
-        col[i * 3] = 0
-        col[i * 3 + 1] = 0.9
-        col[i * 3 + 2] = 0.63
-      } else {
-        col[i * 3] = 0.7
-        col[i * 3 + 1] = 0.43
-        col[i * 3 + 2] = 1
-      }
+      colorBuckets[i] = t < 0.45 ? 0 : t < 0.75 ? 1 : 2
     }
+
+    const getPalette = (isLight: boolean) =>
+      isLight
+        ? {
+            particles: [
+              [0.72, 0.53, 0.04], // #b8860b warm amber
+              [0.02, 0.59, 0.41], // #059669 emerald
+              [0.55, 0.44, 0.28], // #8b6f47 bronze
+            ],
+            particleOpacity: 0.42,
+            wireframes: [0xb8860b, 0x059669, 0xb8860b, 0x059669, 0x8b6f47],
+            wireframeOpacity: 0.14,
+          }
+        : {
+            particles: [
+              [0.22, 0.74, 0.97], // #38bdf8 cyber sky
+              [0.20, 0.83, 0.60], // #34d399 emerald
+              [0.51, 0.55, 0.97], // #818cf8 indigo
+            ],
+            particleOpacity: 0.6,
+            wireframes: [0x38bdf8, 0x34d399, 0x38bdf8, 0x34d399, 0x818cf8],
+            wireframeOpacity: 0.1,
+          }
+
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    const pts = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({
-        size: 0.16,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.6,
-      })
-    )
+    const colorAttr = new THREE.BufferAttribute(col, 3)
+    geo.setAttribute('color', colorAttr)
+    const ptsMat = new THREE.PointsMaterial({
+      size: 0.16,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.6,
+    })
+    const pts = new THREE.Points(geo, ptsMat)
     scene.add(pts)
 
     function wire(
@@ -94,12 +106,37 @@ export function BackgroundCanvas() {
     }
 
     const shapes = [
-      wire(new THREE.IcosahedronGeometry(7, 0), -24, 10, -12, 0xf5c518, 0.08),
-      wire(new THREE.OctahedronGeometry(5, 0), 22, -9, -6, 0x00e5a0, 0.1),
-      wire(new THREE.TetrahedronGeometry(6, 0), 10, -18, -10, 0xf5c518, 0.09),
-      wire(new THREE.OctahedronGeometry(3.5, 0), -18, -12, -14, 0x00e5a0, 0.1),
-      wire(new THREE.IcosahedronGeometry(4, 0), 26, 14, -9, 0xb66dff, 0.09),
+      wire(new THREE.IcosahedronGeometry(7, 0), -24, 10, -12, 0x38bdf8, 0.08),
+      wire(new THREE.OctahedronGeometry(5, 0), 22, -9, -6, 0x34d399, 0.1),
+      wire(new THREE.TetrahedronGeometry(6, 0), 10, -18, -10, 0x38bdf8, 0.09),
+      wire(new THREE.OctahedronGeometry(3.5, 0), -18, -12, -14, 0x34d399, 0.1),
+      wire(new THREE.IcosahedronGeometry(4, 0), 26, 14, -9, 0x818cf8, 0.09),
     ]
+
+    const applyThemePalette = () => {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light'
+      const palette = getPalette(isLight)
+      for (let i = 0; i < N; i++) {
+        const rgb = palette.particles[colorBuckets[i]]
+        col[i * 3] = rgb[0]
+        col[i * 3 + 1] = rgb[1]
+        col[i * 3 + 2] = rgb[2]
+      }
+      colorAttr.needsUpdate = true
+      ptsMat.opacity = palette.particleOpacity
+      shapes.forEach((shape, idx) => {
+        const mat = shape.material as THREE.LineBasicMaterial
+        mat.color.setHex(palette.wireframes[idx])
+        mat.opacity = palette.wireframeOpacity
+      })
+    }
+
+    applyThemePalette()
+    const themeObserver = new MutationObserver(applyThemePalette)
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    })
 
     let mx = 0
     let my = 0
@@ -153,6 +190,7 @@ export function BackgroundCanvas() {
 
     return () => {
       cancelAnimationFrame(rafId)
+      themeObserver.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)
       document.removeEventListener('mousemove', onMove)
       window.removeEventListener('resize', onResize)

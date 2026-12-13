@@ -27,6 +27,17 @@ export function Contact() {
   })
   const [status, setStatus] = useState<FormStatus>('idle')
   const [errorMessage, setErrorMessage] = useState('')
+  const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null)
+
+  const handleCopy = async (field: 'email' | 'phone', value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopiedField(field)
+      setTimeout(() => setCopiedField(null), 1800)
+    } catch {
+      // Clipboard API unavailable
+    }
+  }
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -97,7 +108,7 @@ export function Contact() {
 
   return (
     <section className="contact-section" id="contact">
-      <div className="sl">05 — Contact</div>
+      <div className="sl">06 — Contact</div>
       <div className="st">
         Let&apos;s <span>Connect</span>
       </div>
@@ -133,33 +144,57 @@ export function Contact() {
 
           {/* Direct channels */}
           <div className="contact-direct-items">
-            <a
-              href={`mailto:${personal.email}`}
-              className="contact-direct-card"
-              title="Click to email directly"
-            >
-              <div className="cdc-icon">
-                <i className="fas fa-envelope" />
-              </div>
-              <div className="cdc-text">
-                <span className="cdc-label">Direct Email</span>
-                <span className="cdc-val">{personal.email}</span>
-              </div>
-            </a>
+            <div className="contact-direct-row">
+              <a
+                href={`mailto:${personal.email}`}
+                className="contact-direct-card"
+                title="Click to email directly"
+              >
+                <div className="cdc-icon">
+                  <i className="fas fa-envelope" />
+                </div>
+                <div className="cdc-text">
+                  <span className="cdc-label">Direct Email</span>
+                  <span className="cdc-val">{personal.email}</span>
+                </div>
+              </a>
+              <button
+                type="button"
+                className={`cdc-copy-btn ${copiedField === 'email' ? 'copied' : ''}`}
+                onClick={() => handleCopy('email', personal.email)}
+                aria-label="Copy email address"
+                title="Copy email address"
+              >
+                <i className={copiedField === 'email' ? 'fas fa-check' : 'far fa-copy'} />
+                <span>{copiedField === 'email' ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
 
-            <a
-              href={`tel:${personal.phone.replace(/\s/g, '')}`}
-              className="contact-direct-card"
-              title="Click to call"
-            >
-              <div className="cdc-icon">
-                <i className="fas fa-phone" />
-              </div>
-              <div className="cdc-text">
-                <span className="cdc-label">Phone</span>
-                <span className="cdc-val">{personal.phone}</span>
-              </div>
-            </a>
+            <div className="contact-direct-row">
+              <a
+                href={`tel:${personal.phone.replace(/\s/g, '')}`}
+                className="contact-direct-card"
+                title="Click to call"
+              >
+                <div className="cdc-icon">
+                  <i className="fas fa-phone" />
+                </div>
+                <div className="cdc-text">
+                  <span className="cdc-label">Phone</span>
+                  <span className="cdc-val">{personal.phone}</span>
+                </div>
+              </a>
+              <button
+                type="button"
+                className={`cdc-copy-btn ${copiedField === 'phone' ? 'copied' : ''}`}
+                onClick={() => handleCopy('phone', personal.phone)}
+                aria-label="Copy phone number"
+                title="Copy phone number"
+              >
+                <i className={copiedField === 'phone' ? 'fas fa-check' : 'far fa-copy'} />
+                <span>{copiedField === 'phone' ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
 
             <div className="contact-direct-card">
               <div className="cdc-icon">
@@ -317,7 +352,7 @@ export function Contact() {
                   id="contact-message"
                   name="message"
                   required
-                  rows={2}
+                  rows={4}
                   value={formData.message}
                   onChange={handleChange}
                   placeholder="Describe your project, team, timeline, or requirements..."

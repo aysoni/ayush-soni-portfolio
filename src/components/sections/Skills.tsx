@@ -44,7 +44,12 @@ function SkillCard({ skill }: { skill: SkillItem }) {
           className="skill-pct"
           style={{
             fontSize: '0.7rem',
-            color: skill.tier === 'Production' ? 'var(--jade)' : 'var(--gold)',
+            color:
+              skill.tier === 'Production'
+                ? 'var(--jade)'
+                : skill.tier === 'AI-Augmented'
+                  ? 'var(--indigo)'
+                  : 'var(--gold)',
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
           }}
@@ -57,13 +62,17 @@ function SkillCard({ skill }: { skill: SkillItem }) {
         {Array.from({ length: skill.total }).map((_, i) => (
           <div
             key={i}
-            className={`ball${i >= skill.filled ? ' empty' : ''}${landed ? ' landed' : ''}`}
+            className={`ball${
+              i >= skill.filled
+                ? ' empty'
+                : skill.tier === 'Production'
+                  ? ' ball--prod'
+                  : skill.tier === 'AI-Augmented'
+                    ? ' ball--ai'
+                    : ' ball--working'
+            }${landed ? ' landed' : ''}`}
             style={{
               transitionDelay: landed ? `${i * 65 + 150}ms` : undefined,
-              background:
-                skill.tier === 'Production'
-                  ? 'linear-gradient(135deg, var(--jade), #00b377)'
-                  : 'linear-gradient(135deg, var(--gold), #e8a020)',
             }}
           />
         ))}
@@ -81,14 +90,38 @@ function SkillCard({ skill }: { skill: SkillItem }) {
 }
 
 export function Skills() {
+  const [selectedTier, setSelectedTier] = useState<string>('All')
+  const filterOptions = ['All', ...skillCapabilities.map((g) => g.tier)]
+  const visibleGroups =
+    selectedTier === 'All'
+      ? skillCapabilities
+      : skillCapabilities.filter((g) => g.tier === selectedTier)
+
   return (
     <section className="skills-section" id="skills">
       <div className="sl">03 — Expertise</div>
-      <div className="st">
-        Technical <span>Skills</span>
+      <div className="skills-header-row">
+        <div className="st" style={{ marginBottom: 0 }}>
+          Technical <span>Skills</span>
+        </div>
+
+        <div className="skills-filter-bar" role="tablist" aria-label="Filter skills by category">
+          {filterOptions.map((tier) => (
+            <button
+              key={tier}
+              type="button"
+              role="tab"
+              aria-selected={selectedTier === tier}
+              className={`skills-filter-pill ${selectedTier === tier ? 'active' : ''}`}
+              onClick={() => setSelectedTier(tier)}
+            >
+              {tier}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {skillCapabilities.map((group) => (
+      {visibleGroups.map((group) => (
         <div key={group.tier} className="skill-tier-block">
           <motion.div
             className="skill-tier-header"
@@ -99,14 +132,20 @@ export function Skills() {
           >
             <div
               className={`skill-tier-badge ${
-                group.tier !== 'Production Experience' ? 'working' : ''
+                group.tier === 'Working Knowledge'
+                  ? 'working'
+                  : group.tier === 'AI-Augmented & Practices'
+                    ? 'ai'
+                    : ''
               }`}
             >
               <i
                 className={
                   group.tier === 'Production Experience'
                     ? 'fas fa-shield-alt'
-                    : 'fas fa-tools'
+                    : group.tier === 'AI-Augmented & Practices'
+                      ? 'fas fa-robot'
+                      : 'fas fa-tools'
                 }
               />{' '}
               {group.tier}

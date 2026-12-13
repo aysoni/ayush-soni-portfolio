@@ -1,17 +1,25 @@
 'use client'
 
+import { useId } from 'react'
+
 interface Props {
   type: 'taskflow-arch' | 'social-arch'
+  expanded?: boolean
 }
 
-export function ProjectDiagram({ type }: Props) {
+export function ProjectDiagram({ type, expanded = false }: Props) {
+  const uid = useId().replace(/:/g, '')
+  const arrowGoldId = `arrow-gold-${uid}`
+  const arrowJadeId = `arrow-jade-${uid}`
+  const arrowDimId = `arrow-dim-${uid}`
+
   if (type === 'taskflow-arch') {
     return (
       <div className="proj-diagram-wrap" aria-label="TaskFlow Microservice Architecture Diagram">
         <svg
           viewBox="0 0 500 160"
           className="w-full h-auto"
-          style={{ width: '100%', height: 'auto', display: 'block', maxHeight: 180 }}
+          style={{ width: '100%', height: 'auto', display: 'block', maxHeight: expanded ? 420 : 180 }}
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -47,13 +55,20 @@ export function ProjectDiagram({ type }: Props) {
           </text>
 
           {/* Arrow Client -> Gateway */}
-          <path d="M88 78 L126 78" stroke="var(--gold)" strokeWidth="1.5" markerEnd="url(#arrow-gold)" />
+          <path
+            d="M88 78 L126 78"
+            className="diagram-flow-line"
+            stroke="var(--gold)"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+            markerEnd={`url(#${arrowGoldId})`}
+          />
           <text x="107" y="72" fill="var(--gold)" fontSize="7.5" fontFamily="var(--mono)" textAnchor="middle">
             JWT/REST
           </text>
 
           {/* API Gateway */}
-          <rect x="128" y="44" width="76" height="68" rx="6" fill="var(--surface2)" stroke="rgba(245,197,24,0.35)" />
+          <rect x="128" y="44" width="76" height="68" rx="6" fill="var(--surface2)" stroke="var(--gold)" strokeOpacity="0.45" />
           <text x="166" y="68" fill="var(--gold)" fontSize="10" fontWeight="700" fontFamily="var(--mono)" textAnchor="middle">
             Nginx
           </text>
@@ -65,8 +80,22 @@ export function ProjectDiagram({ type }: Props) {
           </text>
 
           {/* Routes to Services */}
-          <path d="M204 64 L244 48" stroke="var(--jade)" strokeWidth="1.5" markerEnd="url(#arrow-jade)" />
-          <path d="M204 92 L244 108" stroke="var(--jade)" strokeWidth="1.5" markerEnd="url(#arrow-jade)" />
+          <path
+            d="M204 64 L244 48"
+            className="diagram-flow-line"
+            stroke="var(--jade)"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+            markerEnd={`url(#${arrowJadeId})`}
+          />
+          <path
+            d="M204 92 L244 108"
+            className="diagram-flow-line"
+            stroke="var(--jade)"
+            strokeWidth="1.5"
+            strokeDasharray="4 3"
+            markerEnd={`url(#${arrowJadeId})`}
+          />
 
           {/* Service 1: Auth */}
           <rect x="246" y="24" width="112" height="48" rx="6" fill="var(--surface2)" stroke="var(--border)" />
@@ -87,8 +116,8 @@ export function ProjectDiagram({ type }: Props) {
           </text>
 
           {/* Connectors to DBs */}
-          <path d="M358 48 L390 48" stroke="var(--border)" strokeWidth="1.5" markerEnd="url(#arrow-dim)" />
-          <path d="M358 110 L390 110" stroke="var(--border)" strokeWidth="1.5" markerEnd="url(#arrow-dim)" />
+          <path d="M358 48 L390 48" stroke="var(--border)" strokeWidth="1.5" markerEnd={`url(#${arrowDimId})`} />
+          <path d="M358 110 L390 110" stroke="var(--border)" strokeWidth="1.5" markerEnd={`url(#${arrowDimId})`} />
 
           {/* Database 1 */}
           <rect x="392" y="28" width="86" height="40" rx="5" fill="var(--surface)" stroke="var(--border)" />
@@ -110,13 +139,13 @@ export function ProjectDiagram({ type }: Props) {
 
           {/* Marker Defs */}
           <defs>
-            <marker id="arrow-gold" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+            <marker id={arrowGoldId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
               <path d="M0 0 L6 3 L0 6 z" fill="var(--gold)" />
             </marker>
-            <marker id="arrow-jade" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+            <marker id={arrowJadeId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
               <path d="M0 0 L6 3 L0 6 z" fill="var(--jade)" />
             </marker>
-            <marker id="arrow-dim" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+            <marker id={arrowDimId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
               <path d="M0 0 L6 3 L0 6 z" fill="var(--muted)" />
             </marker>
           </defs>
@@ -130,7 +159,7 @@ export function ProjectDiagram({ type }: Props) {
       <svg
         viewBox="0 0 500 160"
         className="w-full h-auto"
-        style={{ width: '100%', height: 'auto', display: 'block', maxHeight: 180 }}
+        style={{ width: '100%', height: 'auto', display: 'block', maxHeight: expanded ? 420 : 180 }}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -169,13 +198,20 @@ export function ProjectDiagram({ type }: Props) {
         </text>
 
         {/* Arrow Traffic -> Service */}
-        <path d="M96 78 L142 78" stroke="var(--gold)" strokeWidth="1.5" markerEnd="url(#arrow2-gold)" />
+        <path
+          d="M96 78 L142 78"
+          className="diagram-flow-line"
+          stroke="var(--gold)"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+          markerEnd={`url(#${arrowGoldId})`}
+        />
         <text x="119" y="72" fill="var(--gold)" fontSize="7.5" fontFamily="var(--mono)" textAnchor="middle">
           REST
         </text>
 
         {/* Spring Boot Microservice Engine */}
-        <rect x="144" y="38" width="138" height="80" rx="6" fill="var(--surface2)" stroke="rgba(0,229,160,0.35)" />
+        <rect x="144" y="38" width="138" height="80" rx="6" fill="var(--surface2)" stroke="var(--jade)" strokeOpacity="0.45" />
         <text x="213" y="60" fill="var(--jade)" fontSize="10.5" fontWeight="700" fontFamily="var(--mono)" textAnchor="middle">
           Spring Boot Service
         </text>
@@ -190,8 +226,22 @@ export function ProjectDiagram({ type }: Props) {
         </text>
 
         {/* Arrows to DB & Cache */}
-        <path d="M282 64 L334 46" stroke="var(--jade)" strokeWidth="1.5" markerEnd="url(#arrow2-jade)" />
-        <path d="M282 92 L334 110" stroke="var(--gold)" strokeWidth="1.5" markerEnd="url(#arrow2-gold)" />
+        <path
+          d="M282 64 L334 46"
+          className="diagram-flow-line"
+          stroke="var(--jade)"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+          markerEnd={`url(#${arrowJadeId})`}
+        />
+        <path
+          d="M282 92 L334 110"
+          className="diagram-flow-line"
+          stroke="var(--gold)"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+          markerEnd={`url(#${arrowGoldId})`}
+        />
 
         {/* Caching / Session Tier */}
         <rect x="336" y="24" width="138" height="46" rx="5" fill="var(--surface)" stroke="var(--border)" />
@@ -203,7 +253,7 @@ export function ProjectDiagram({ type }: Props) {
         </text>
 
         {/* Optimized PostgreSQL */}
-        <rect x="336" y="88" width="138" height="48" rx="5" fill="var(--surface)" stroke="rgba(245,197,24,0.35)" />
+        <rect x="336" y="88" width="138" height="48" rx="5" fill="var(--surface)" stroke="var(--gold)" strokeOpacity="0.45" />
         <text x="405" y="106" fill="var(--gold)" fontSize="9.5" fontWeight="700" fontFamily="var(--mono)" textAnchor="middle">
           PostgreSQL Database
         </text>
@@ -213,10 +263,10 @@ export function ProjectDiagram({ type }: Props) {
 
         {/* Marker Defs */}
         <defs>
-          <marker id="arrow2-gold" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+          <marker id={arrowGoldId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0 0 L6 3 L0 6 z" fill="var(--gold)" />
           </marker>
-          <marker id="arrow2-jade" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+          <marker id={arrowJadeId} viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
             <path d="M0 0 L6 3 L0 6 z" fill="var(--jade)" />
           </marker>
         </defs>

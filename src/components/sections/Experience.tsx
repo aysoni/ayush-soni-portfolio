@@ -46,51 +46,59 @@ export function Experience() {
           whileInView="visible"
           viewport={{ once: true, amount: 0.15 }}
         >
-          {experience.map((exp) => (
-            <motion.div
-              key={exp.role + exp.period}
-              className="exp-item"
-              variants={cardVariant}
-            >
-              <div className="exp-dot" />
-              <div className="exp-meta">
-                <span className="exp-company">{exp.company}</span>
-                <span className="exp-period">{exp.period}</span>
-              </div>
-              <div className="exp-role">{exp.role}</div>
-              <ul className="exp-bullets">
-                {exp.bullets.map((b, j) => (
-                  <li key={j} dangerouslySetInnerHTML={{ __html: b }} />
-                ))}
-              </ul>
-
-              {exp.projects && exp.projects.length > 0 && (
-                <div className="exp-projects">
-                  {exp.projects.map((proj) => (
-                    <div key={proj.name} className="exp-project">
-                      <div className="exp-project-header">
-                        <span className="exp-project-client">{proj.client}</span>
-                        <span className="exp-project-name">{proj.name}</span>
-                      </div>
-                      <p className="exp-project-desc">{proj.desc}</p>
-                      <div className="exp-project-tech">
-                        {proj.tech.map((t) => (
-                          <span key={t} className="exp-project-tech-tag">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                      <ul className="exp-project-metrics">
-                        {proj.metrics.map((m, k) => (
-                          <li key={k}>{m}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+          {experience.map((exp) => {
+            const isCurrent = exp.period.toLowerCase().includes('present')
+            return (
+              <motion.div
+                key={exp.role + exp.period}
+                className="exp-item"
+                variants={cardVariant}
+              >
+                <div className={`exp-dot ${isCurrent ? 'exp-dot--active' : ''}`} />
+                <div className="exp-meta">
+                  <span className="exp-company">{exp.company}</span>
+                  <span className="exp-location">
+                    <i className="fas fa-map-marker-alt" /> {exp.location}
+                  </span>
+                  <span className={`exp-period ${isCurrent ? 'exp-period--active' : ''}`}>
+                    {exp.period}
+                  </span>
                 </div>
-              )}
-            </motion.div>
-          ))}
+                <div className="exp-role">{exp.role}</div>
+                <ul className="exp-bullets">
+                  {exp.bullets.map((b, j) => (
+                    <li key={j} dangerouslySetInnerHTML={{ __html: b }} />
+                  ))}
+                </ul>
+
+                {exp.projects && exp.projects.length > 0 && (
+                  <div className="exp-projects">
+                    {exp.projects.map((proj) => (
+                      <div key={proj.name} className="exp-project">
+                        <div className="exp-project-header">
+                          <span className="exp-project-client">{proj.client}</span>
+                          <span className="exp-project-name">{proj.name}</span>
+                        </div>
+                        <p className="exp-project-desc">{proj.desc}</p>
+                        <div className="exp-project-tech">
+                          {proj.tech.map((t) => (
+                            <span key={t} className="exp-project-tech-tag">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                        <ul className="exp-project-metrics">
+                          {proj.metrics.map((m, k) => (
+                            <li key={k}>{m}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )
+          })}
         </motion.div>
       </div>
 

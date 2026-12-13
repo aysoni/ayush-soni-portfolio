@@ -33,7 +33,8 @@ export const stats = [
   { label: 'Experience', value: '~3', description: 'Years in production systems' },
   { label: 'Projects', value: '20+', description: 'Live enterprise applications' },
   { label: 'Skills', value: '25+', description: 'Production technologies' },
-  { label: 'Commits', value: '7K+', description: 'Active development' },
+  // Changed from '7K+' so it matches the hero stat above
+  { label: 'Commits', value: '700+', description: 'Active development' },
 ]
 
 export const aboutParagraphs = [
@@ -51,18 +52,22 @@ export const aboutTags = [
 export const skillGroups = [
   { title: 'Languages', tags: ['Java SE 11', 'SQL', 'JavaScript'] },
   { title: 'Frameworks & Libraries', tags: ['Spring Boot', 'Spring MVC', 'Spring Security', 'Hibernate / JPA', 'React'] },
-  { title: 'Databases', tags: ['Oracle SQL', 'PostgreSQL'] },
+  // Redis moved here from "Security & Testing"
+  { title: 'Databases & Caching', tags: ['Oracle SQL', 'PostgreSQL', 'Redis'] },
   { title: 'Messaging & Workflow', tags: ['Apache Kafka', 'Camunda BPM'] },
-  { title: 'DevOps & Cloud', tags: ['Git', 'GitLab', 'Jenkins', 'CI/CD Pipelines', 'Docker', 'Linux'] },
-  { title: 'AI-Augmented Development', tags: ['Claude (Anthropic)', 'Amazon Q Developer', 'Prompt Engineering', 'AI Code Review'] },
-  { title: 'Security & Testing', tags: ['OAuth2', 'JWT', 'RBAC', 'JUnit', 'Redis'] },
+  // Renamed from "DevOps & Cloud" — no cloud platform appears on the resume
+  { title: 'DevOps & Tools', tags: ['Git', 'GitLab', 'Jenkins', 'CI/CD Pipelines', 'Docker', 'Linux'] },
+  { title: 'AI-Augmented Development', tags: ['Claude (Anthropic)', 'Amazon Q Developer', 'AI Code Generation & Debugging', 'AI Code Review', 'Prompt Engineering'] },
+  { title: 'Security & Testing', tags: ['OAuth2', 'JWT', 'RBAC', 'JUnit'] },
   { title: 'Tools & IDEs', tags: ['Maven', 'IntelliJ IDEA', 'WebLogic', 'Postman'] },
+  // New group, matches "Practices" on the resume
+  { title: 'Practices', tags: ['Microservices Architecture', 'REST API Design', 'SQL Query Optimisation', 'Production Support', 'Agile'] },
 ]
 
 export interface SkillItem {
   name: string
   icon: string
-  tier: 'Production' | 'Strong' | 'Working Knowledge'
+  tier: 'Production' | 'Strong' | 'Working Knowledge' | 'AI-Augmented'
   tools: string[]
   filled: number
   total: number
@@ -97,6 +102,15 @@ export const skillCapabilities: SkillGroup[] = [
       { name: 'React & Frontend', icon: 'fab fa-react', tier: 'Working Knowledge', tools: ['Component State', 'Async APIs', 'Next.js'], filled: 3, total: 5 },
     ],
   },
+  {
+    tier: 'AI-Augmented & Practices',
+    description: 'AI engineering workflows and architectural practices that accelerate delivery with high code quality.',
+    skills: [
+      { name: 'AI-Assisted Development', icon: 'fas fa-robot', tier: 'AI-Augmented', tools: ['Claude (Anthropic)', 'Amazon Q Developer', 'Prompt Engineering'], filled: 4, total: 5 },
+      { name: 'AI Code Review & Testing', icon: 'fas fa-code', tier: 'AI-Augmented', tools: ['Scaffolding', 'Debugging', 'Unit Test Generation'], filled: 4, total: 5 },
+      { name: 'Architecture & Practices', icon: 'fas fa-sitemap', tier: 'AI-Augmented', tools: ['REST API Design', 'SQL Optimisation', 'Agile & Prod Support'], filled: 5, total: 5 },
+    ],
+  },
 ]
 
 /** Flattened skill list for backward compatibility */
@@ -120,7 +134,7 @@ export const experience = [
       'Led root cause analysis and resolution of P1/P2 production incidents, restoring SLA compliance and improving MTTR.',
       'Implemented OAuth2 & JWT-based authentication within Spring Security to secure REST APIs across microservices boundaries.',
       'Integrated <span class="highlight">Apache Kafka</span> for async event-driven communication, improving system decoupling and throughput.',
-      'Contributed to CI/CD pipeline maintenance via Jenkins and GitLab across QA, DevOps, and business stakeholders.',
+      'Collaborated with QA, DevOps, and business stakeholders across the SDLC; maintained Jenkins/GitLab CI/CD pipelines; used AI tools (Claude, Amazon Q) for scaffolding, debugging, unit tests, and code review, improving sprint velocity.',
     ],
     projects: [
       {
@@ -131,7 +145,7 @@ export const experience = [
         metrics: [
           '⚡ ~35% improvement in data processing via Oracle SQL schema optimisation',
           '🚀 30% faster API response time through strategic indexing and targeted database tuning',
-          '🔒 Contributed to a security risk analysis module supporting compliance reporting',
+          '🔒 Led the Vulnerability Management module — automated security risk analysis and audit reporting for compliance teams',
           '🌐 RESTful APIs consumed by front-end dashboards with consistent sub-second response times',
         ],
       },
@@ -144,15 +158,15 @@ export const experience = [
     period: 'Jan 2024 – Dec 2025',
     bullets: [
       'Designed & maintained enterprise-grade Spring Boot microservices and REST APIs powering IT governance and discrepancy management platforms.',
-      'Improved API response time by <span class="highlight">30%</span> via SQL query optimisation, strategic indexing, and targeted database tuning across Oracle & PostgreSQL.',
-      'Reduced report generation time by <span class="highlight">40%</span> by rewriting complex queries, eliminating redundant joins and leveraging indexed views.',
+      'Built Kafka-based event streaming and Camunda BPM workflows for fault-tolerant, decoupled data comparison pipelines.',
+      'Reduced report generation time by <span class="highlight">40%</span> and manual intervention by <span class="highlight">~50%</span> by rewriting complex PostgreSQL queries and integrating Camunda BPM.',
     ],
     projects: [
       {
         client: 'Global Telecommunications Client',
         name: 'Network Discrepancy Detection Platform',
-        desc: 'Backend microservices supporting automated discrepancy detection between network topology and inventory datasets for a large-scale enterprise environment.',
-        tech: ['Spring Boot', 'PostgreSQL', 'Microservices', 'Kafka', 'Camunda BPM'],
+        desc: 'Backend microservices supporting automated discrepancy detection between network topology and inventory datasets for a large-scale enterprise environment, processing millions of records per run.',
+        tech: ['Java', 'Spring Boot', 'PostgreSQL', 'Microservices', 'Kafka', 'Camunda BPM'],
         metrics: [
           '🤖 ~50% reduction in manual intervention via Camunda BPM workflow automation',
           '📉 40% faster report generation by rewriting complex PostgreSQL queries',

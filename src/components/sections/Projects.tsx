@@ -1,12 +1,20 @@
 'use client'
 
-import { useRef } from 'react'
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { projects } from '@/lib/data'
 import { ProjectDiagram } from '@/components/ui/ProjectDiagram'
 import { cardVariant, staggerContainer } from '@/lib/motion'
 
-function ProjectCard({ project }: { project: (typeof projects)[0] }) {
+type ProjectItem = (typeof projects)[0]
+
+function ProjectCard({
+  project,
+  onInspect,
+}: {
+  project: ProjectItem
+  onInspect: (project: ProjectItem) => void
+}) {
   const cardRef = useRef<HTMLDivElement>(null)
 
   // Subtle 3D tilt for fine-pointer devices
@@ -62,7 +70,7 @@ function ProjectCard({ project }: { project: (typeof projects)[0] }) {
           <i className={project.iconClass} />
         </div>
         <div className="proj-meta">
-          {project.client} · Case Study
+          <span className="proj-num">{project.num}</span> · {project.client}
         </div>
       </div>
 
@@ -92,7 +100,7 @@ function ProjectCard({ project }: { project: (typeof projects)[0] }) {
       </div>
 
       {/* Proof-of-Work Action Buttons */}
-      {/* <div className="proj-actions">
+      <div className="proj-actions">
         <a
           href={project.links.github}
           target="_blank"
@@ -101,15 +109,34 @@ function ProjectCard({ project }: { project: (typeof projects)[0] }) {
         >
           <i className="fab fa-github" /> GitHub Repo
         </a>
-        <a href={project.links.caseStudy} className="proj-btn proj-btn-outline">
-          <i className="fas fa-layer-group" /> Architecture Spec
-        </a>
-      </div> */}
+        <button
+          type="button"
+          className="proj-btn proj-btn-outline"
+          onClick={() => onInspect(project)}
+        >
+          <i className="fas fa-expand-alt" /> Inspect Architecture
+        </button>
+      </div>
     </motion.div>
   )
 }
 
 export function Projects() {
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null)
+
+  useEffect(() => {
+    if (!selectedProject) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedProject(null)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [selectedProject])
+
   return (
     <section className="projects-section" id="projects">
       <div className="sl">04 — Work</div>
@@ -125,9 +152,74 @@ export function Projects() {
         viewport={{ once: true, amount: 0.15 }}
       >
         {projects.map((p) => (
-          <ProjectCard key={p.num} project={p} />
+          <ProjectCard key={p.num} project={p} onInspect={setSelectedProject} />
         ))}
       </motion.div>
+
+      <AnimatePresence>
+        {selectedProject && (
+          <motion.div
+            className="proj-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="proj-modal-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedProject(null)}
+          >
+            <motion.div
+              className="proj-modal"
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="proj-modal-header">
+                <div>
+                  <div className="proj-meta">
+                    {selectedProject.num} · {selectedProject.client} · Architecture Spec
+                  </div>
+                  <h3 id="proj-modal-title" className="proj-modal-title">
+                    {selectedProject.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  className="proj-modal-close"
+                  aria-label="Close architecture view"
+                  onClick={() => setSelectedProject(null)}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <p className="proj-modal-desc">{selectedProject.desc}</p>
+
+              <div className="proj-modal-diagram">
+                <ProjectDiagram type={selectedProject.diagramType} expanded />
+              </div>
+
+              <div className="proj-tech">
+                {selectedProject.tech.map((t) => (
+                  <span key={t} className="tc">
+                    {t}
+                  </span>
+                ))}
+              </div>
+
+              <div className="proj-metrics">
+                {selectedProject.metrics.map((m, idx) => (
+                  <div key={idx} className="proj-metric">
+                    {m}
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   )
 }

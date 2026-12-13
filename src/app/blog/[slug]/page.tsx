@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import type { ReactNode } from 'react'
 import { blogPosts } from '@/lib/data'
+import { CodeBlock } from '@/components/ui/CodeBlock'
 
 // Full article bodies keyed by slug
 const articleContent: Record<string, string> = {
@@ -235,6 +237,157 @@ export function generateMetadata({ params }: Props) {
   return { title: `${post.title} — Ayush Soni`, description: post.excerpt }
 }
 
+function formatInline(text: string): ReactNode[] {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g)
+  return parts.map((part, idx) => {
+    if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
+      return (
+        <code key={idx} className="blog-inline-code">
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
+    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>
+    }
+    return part
+  })
+}
+
+function renderMarkdownBlocks(markdown: string): ReactNode[] {
+  const lines = markdown.trim().split('\n')
+  const nodes: ReactNode[] = []
+  let i = 0
+
+  while (i < lines.length) {
+    const line = lines[i]
+    const trimmed = line.trim()
+
+    if (!trimmed) {
+      i++
+      continue
+    }
+
+    // Fenced code block
+    if (trimmed.startsWith('```')) {
+      const lang = trimmed.slice(3).trim()
+      const codeLines: string[] = []
+      i++
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i])
+        i++
+      }
+      i++ // skip closing fence
+      nodes.push(<CodeBlock key={`code-${i}`} language={lang} code={codeLines.join('\n')} />)
+      continue
+    }
+
+    // Headings
+    if (trimmed.startsWith('## ')) {
+      nodes.push(<h2 key={`h2-${i}`}>{formatInline(trimmed.slice(3))}</h2>)
+      i++
+      continue
+    }
+    if (trimmed.startsWith('### ')) {
+      nodes.push(<h3 key={`h3-${i}`}>{formatInline(trimmed.slice(4))}</h3>)
+      i++
+      continue
+    }
+
+    // Markdown table
+    if (trimmed.startsWith('|')) {
+      const tableLines: string[] = []
+      while (i < lines.length && lines[i].trim().startsWith('|')) {
+        tableLines.push(lines[i].trim())
+        i++
+      }
+      const parseRow = (row: string) =>
+        row
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((cell) => cell.trim())
+
+      const dataRows = tableLines.filter((row) => !/^\|[\s\-:|]+\|$/.test(row))
+      const [headerRow, ...bodyRows] = dataRows
+
+      if (headerRow) {
+        nodes.push(
+          <div key={`table-${i}`} className="blog-table-wrap">
+            <table className="blog-table">
+              <thead>
+                <tr>
+                  {parseRow(headerRow).map((cell, cIdx) => (
+                    <th key={cIdx}>{formatInline(cell)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {bodyRows.map((row, rIdx) => (
+                  <tr key={rIdx}>
+                    {parseRow(row).map((cell, cIdx) => (
+                      <td key={cIdx}>{formatInline(cell)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      }
+      continue
+    }
+
+    // Bullet or numbered list
+    if (trimmed.startsWith('- ') || /^\d+\.\s/.test(trimmed)) {
+      const isOrdered = /^\d+\.\s/.test(trimmed)
+      const items: string[] = []
+      while (
+        i < lines.length &&
+        (isOrdered
+          ? /^\d+\.\s/.test(lines[i].trim())
+          : lines[i].trim().startsWith('- '))
+      ) {
+        items.push(
+          lines[i]
+            .trim()
+            .replace(isOrdered ? /^\d+\.\s+/ : /^-\s+/, '')
+        )
+        i++
+      }
+      const ListTag = isOrdered ? 'ol' : 'ul'
+      nodes.push(
+        <ListTag key={`list-${i}`}>
+          {items.map((item, idx) => (
+            <li key={idx}>{formatInline(item)}</li>
+          ))}
+        </ListTag>
+      )
+      continue
+    }
+
+    // Paragraph (collect consecutive plain lines)
+    const paraLines: string[] = [trimmed]
+    i++
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !lines[i].trim().startsWith('```') &&
+      !lines[i].trim().startsWith('## ') &&
+      !lines[i].trim().startsWith('### ') &&
+      !lines[i].trim().startsWith('|') &&
+      !lines[i].trim().startsWith('- ') &&
+      !/^\d+\.\s/.test(lines[i].trim())
+    ) {
+      paraLines.push(lines[i].trim())
+      i++
+    }
+    nodes.push(<p key={`p-${i}`}>{formatInline(paraLines.join(' '))}</p>)
+  }
+
+  return nodes
+}
+
 export default function BlogPost({ params }: Props) {
   const post = blogPosts.find(p => p.slug === params.slug)
   if (!post) notFound()
@@ -242,15 +395,9 @@ export default function BlogPost({ params }: Props) {
   const content = articleContent[post.slug] ?? ''
 
   return (
-    <article style={{ maxWidth: 720, margin: '0 auto', padding: '10rem 3rem 6rem' }}>
-
+    <article className="blog-post">
       {/* Back */}
-      <Link href="/blog" style={{
-        fontFamily: 'var(--mono)', fontSize: '0.78rem',
-        color: 'var(--text2)', letterSpacing: '0.06em',
-        display: 'inline-flex', alignItems: 'center', gap: '0.4rem',
-        marginBottom: '3rem', transition: 'color 0.2s',
-      }} className="blog-back-link">
+      <Link href="/blog/" className="blog-back-link">
         ← Back to Blog
       </Link>
 
@@ -281,113 +428,17 @@ export default function BlogPost({ params }: Props) {
       </div>
 
       {/* Excerpt */}
-      <p style={{
-        fontSize: '1.1rem', color: 'var(--text2)',
+      <blockquote style={{
+        fontSize: '1.08rem', color: 'var(--text2)',
         lineHeight: 1.8, marginBottom: '2.5rem',
         fontStyle: 'italic', borderLeft: '3px solid var(--accent)',
         paddingLeft: '1.25rem',
-      }}>{post.excerpt}</p>
+      }}>{post.excerpt}</blockquote>
 
-      {/* Article body — rendered as formatted sections */}
-      <div style={{ color: 'var(--text2)', lineHeight: 1.9, fontSize: '0.97rem' }}>
-        {content.trim().split('\n').map((line, i) => {
-          if (line.startsWith('## ')) {
-            return (
-              <h2 key={i} style={{
-                fontFamily: 'var(--serif)', fontSize: '1.6rem',
-                color: 'var(--text)', margin: '2.5rem 0 1rem',
-              }}>{line.replace('## ', '')}</h2>
-            )
-          }
-          if (line.startsWith('### ')) {
-            return (
-              <h3 key={i} style={{
-                fontFamily: 'var(--serif)', fontSize: '1.2rem',
-                color: 'var(--text)', margin: '2rem 0 0.75rem',
-              }}>{line.replace('### ', '')}</h3>
-            )
-          }
-          if (line.startsWith('```')) {
-            return null // handled below in block grouping
-          }
-          if (line.startsWith('| ')) {
-            return (
-              <div key={i} style={{
-                fontFamily: 'var(--mono)', fontSize: '0.8rem',
-                background: 'var(--surface)', border: '1px solid var(--border)',
-                borderRadius: 6, padding: '0.6rem 1rem', margin: '0.2rem 0',
-                color: line.includes('---') ? 'transparent' : 'var(--text2)',
-                borderLeft: '3px solid var(--accent)',
-              }}>{line.replace(/\|/g, '  |  ')}</div>
-            )
-          }
-          if (line.startsWith('- ') || line.startsWith('1. ') || line.match(/^\d+\. /)) {
-            return (
-              <li key={i} style={{
-                paddingLeft: '1.2rem', position: 'relative',
-                marginBottom: '0.4rem', listStyle: 'none',
-              }}>
-                <span style={{ position: 'absolute', left: 0, color: 'var(--accent)' }}>▸</span>
-                <span dangerouslySetInnerHTML={{ __html: line.replace(/^[-\d]+\.?\s/, '').replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--text)">$1</strong>') }} />
-              </li>
-            )
-          }
-          if (line.trim() === '') return <div key={i} style={{ height: '0.75rem' }} />
-
-          // Inline code blocks
-          const withCode = line.replace(/`([^`]+)`/g, '<code style="font-family:var(--mono);font-size:0.85em;background:var(--surface2);border:1px solid var(--border);padding:0.1rem 0.4rem;border-radius:3px;color:var(--accent)">$1</code>')
-          const withBold = withCode.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--text)">$1</strong>')
-
-          return (
-            <p key={i} style={{ marginBottom: '1rem' }}
-              dangerouslySetInnerHTML={{ __html: withBold }} />
-          )
-        })}
+      {/* Article body — rendered cleanly inline */}
+      <div className="blog-post-body">
+        {renderMarkdownBlocks(content)}
       </div>
-
-      {/* Code blocks — extracted separately */}
-      <style>{`
-        pre {
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-left: 3px solid var(--accent);
-          border-radius: 8px;
-          padding: 1.25rem 1.5rem;
-          overflow-x: auto;
-          margin: 1.5rem 0;
-          font-family: var(--mono);
-          font-size: 0.82rem;
-          line-height: 1.7;
-          color: var(--text2);
-        }
-      `}</style>
-
-      {/* Render code blocks */}
-      {(() => {
-        const blocks: React.ReactNode[] = []
-        const lines = content.trim().split('\n')
-        let inCode = false
-        let codeLines: string[] = []
-        let lang = ''
-
-        lines.forEach((line, i) => {
-          if (line.startsWith('```') && !inCode) {
-            inCode = true
-            lang = line.replace('```', '')
-            codeLines = []
-          } else if (line.startsWith('```') && inCode) {
-            inCode = false
-            blocks.push(
-              <pre key={`code-${i}`}>
-                <code>{codeLines.join('\n')}</code>
-              </pre>
-            )
-          } else if (inCode) {
-            codeLines.push(line)
-          }
-        })
-        return blocks
-      })()}
 
       {/* Footer nav */}
       <div style={{
@@ -395,21 +446,14 @@ export default function BlogPost({ params }: Props) {
         borderTop: '1px solid var(--border)',
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
       }}>
-        <Link href="/blog" style={{
-          fontFamily: 'var(--mono)', fontSize: '0.78rem',
-          color: 'var(--text2)', transition: 'color 0.2s',
-        }}
-        >← All posts</Link>
+        <Link href="/blog/" className="blog-back-link" style={{ marginBottom: 0 }}>
+          ← All posts
+        </Link>
         <Link href="/#contact" style={{
           fontFamily: 'var(--mono)', fontSize: '0.78rem',
-          color: 'var(--accent)',
+          color: 'var(--accent)', textDecoration: 'none',
         }}>Get in touch →</Link>
       </div>
-      <style>{`
-  .blog-back-link:hover {
-    color: var(--accent) !important;
-  }
-`}</style>
     </article>
   )
 }
