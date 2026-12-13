@@ -1,212 +1,398 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import * as THREE from 'three'
+import { useEffect, useRef } from 'react'
+
+interface NodePoint {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  radius: number
+  colorIdx: number
+  pulse: number
+}
+
+interface Packet {
+  from: number
+  to: number
+  progress: number
+  speed: number
+  colorIdx: number
+}
+
+interface Palette {
+  dotGrid: string
+  nodeColors: [string, string, string]
+  edgeRgb: string
+  pointerRgb: string
+  nodeAlpha: number
+  edgeMaxAlpha: number
+  packetAlpha: number
+}
+
+const DARK_PALETTE: Palette = {
+  dotGrid: 'rgba(56, 189, 248, 0.085)',
+  nodeColors: ['56, 189, 248', '52, 211, 153', '129, 140, 248'],
+  edgeRgb: '56, 189, 248',
+  pointerRgb: '56, 189, 248',
+  nodeAlpha: 0.65,
+  edgeMaxAlpha: 0.16,
+  packetAlpha: 0.9,
+}
+
+const LIGHT_PALETTE: Palette = {
+  dotGrid: 'rgba(15, 23, 42, 0.06)',
+  nodeColors: ['184, 134, 11', '5, 150, 105', '139, 111, 71'],
+  edgeRgb: '184, 134, 11',
+  pointerRgb: '184, 134, 11',
+  nodeAlpha: 0.52,
+  edgeMaxAlpha: 0.14,
+  packetAlpha: 0.85,
+}
 
 export function BackgroundCanvas() {
   const ref = useRef<HTMLCanvasElement>(null)
-  const [shouldRender, setShouldRender] = useState(false)
 
   useEffect(() => {
-    // Check for reduced motion, touch-only device, or low-power hardware
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const isTouchOnly = window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(pointer: fine)').matches
-    const isLowPower = typeof navigator !== 'undefined' && 'hardwareConcurrency' in navigator && (navigator.hardwareConcurrency as number) <= 2
-
-    if (prefersReducedMotion || isTouchOnly || isLowPower) {
-      return
-    }
-
-    setShouldRender(true)
-  }, [])
-
-  useEffect(() => {
-    if (!shouldRender) return
-
     const canvas = ref.current
     if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setSize(window.innerWidth, window.innerHeight)
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const isFinePointer = window.matchMedia('(pointer: fine)').matches
+    const isLowPower =
+      typeof navigator !== 'undefined' &&
+      'hardwareConcurrency' in navigator &&
+      (navigator.hardwareConcurrency as number) <= 2
 
-    const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(
-      68,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      1000
-    )
-    camera.position.z = 34
+    let width = window.innerWidth
+    let height = window.innerHeight
+    let dpr = Math.min(window.devicePixelRatio || 1, 2)
 
-    const N = 2600
-    const geo = new THREE.BufferGeometry()
-    const pos = new Float32Array(N * 3)
-    const col = new Float32Array(N * 3)
-    const colorBuckets = new Uint8Array(N)
-    for (let i = 0; i < N; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 140
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 140
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 90
-      const t = Math.random()
-      colorBuckets[i] = t < 0.45 ? 0 : t < 0.75 ? 1 : 2
+    const getNodeCount = () => {
+      const areaFactor = Math.round((width * height) / 26000)
+      const cap = width < 768 || isLowPower ? 26 : 56
+      const floor = width < 768 ? 16 : 28
+      return Math.max(floor, Math.min(cap, areaFactor))
     }
 
-    const getPalette = (isLight: boolean) =>
-      isLight
-        ? {
-            particles: [
-              [0.72, 0.53, 0.04], // #b8860b warm amber
-              [0.02, 0.59, 0.41], // #059669 emerald
-              [0.55, 0.44, 0.28], // #8b6f47 bronze
-            ],
-            particleOpacity: 0.42,
-            wireframes: [0xb8860b, 0x059669, 0xb8860b, 0x059669, 0x8b6f47],
-            wireframeOpacity: 0.14,
-          }
-        : {
-            particles: [
-              [0.22, 0.74, 0.97], // #38bdf8 cyber sky
-              [0.20, 0.83, 0.60], // #34d399 emerald
-              [0.51, 0.55, 0.97], // #818cf8 indigo
-            ],
-            particleOpacity: 0.6,
-            wireframes: [0x38bdf8, 0x34d399, 0x38bdf8, 0x34d399, 0x818cf8],
-            wireframeOpacity: 0.1,
-          }
+    const getLinkDist = () => (width < 768 ? 125 : 165)
 
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    const colorAttr = new THREE.BufferAttribute(col, 3)
-    geo.setAttribute('color', colorAttr)
-    const ptsMat = new THREE.PointsMaterial({
-      size: 0.16,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.6,
-    })
-    const pts = new THREE.Points(geo, ptsMat)
-    scene.add(pts)
+    let nodes: NodePoint[] = []
+    let packets: Packet[] = []
 
-    function wire(
-      g: THREE.BufferGeometry,
-      x: number,
-      y: number,
-      z: number,
-      c: number,
-      op?: number
-    ) {
-      const e = new THREE.EdgesGeometry(g)
-      const l = new THREE.LineSegments(
-        e,
-        new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: op ?? 0.1 })
-      )
-      l.position.set(x, y, z)
-      scene.add(l)
-      return l
-    }
-
-    const shapes = [
-      wire(new THREE.IcosahedronGeometry(7, 0), -24, 10, -12, 0x38bdf8, 0.08),
-      wire(new THREE.OctahedronGeometry(5, 0), 22, -9, -6, 0x34d399, 0.1),
-      wire(new THREE.TetrahedronGeometry(6, 0), 10, -18, -10, 0x38bdf8, 0.09),
-      wire(new THREE.OctahedronGeometry(3.5, 0), -18, -12, -14, 0x34d399, 0.1),
-      wire(new THREE.IcosahedronGeometry(4, 0), 26, 14, -9, 0x818cf8, 0.09),
-    ]
-
-    const applyThemePalette = () => {
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light'
-      const palette = getPalette(isLight)
-      for (let i = 0; i < N; i++) {
-        const rgb = palette.particles[colorBuckets[i]]
-        col[i * 3] = rgb[0]
-        col[i * 3 + 1] = rgb[1]
-        col[i * 3 + 2] = rgb[2]
-      }
-      colorAttr.needsUpdate = true
-      ptsMat.opacity = palette.particleOpacity
-      shapes.forEach((shape, idx) => {
-        const mat = shape.material as THREE.LineBasicMaterial
-        mat.color.setHex(palette.wireframes[idx])
-        mat.opacity = palette.wireframeOpacity
+    const initNetwork = () => {
+      const count = getNodeCount()
+      nodes = Array.from({ length: count }, (_, i) => {
+        const angle = Math.random() * Math.PI * 2
+        const speed = 0.16 + Math.random() * 0.24
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          radius: 1.5 + Math.random() * 1.4,
+          colorIdx: i % 3,
+          pulse: 0,
+        }
       })
+      packets = []
     }
 
-    applyThemePalette()
-    const themeObserver = new MutationObserver(applyThemePalette)
+    const resize = () => {
+      width = window.innerWidth
+      height = window.innerHeight
+      dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.floor(width * dpr)
+      canvas.height = Math.floor(height * dpr)
+      canvas.style.width = `${width}px`
+      canvas.style.height = `${height}px`
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      initNetwork()
+    }
+
+    let palette: Palette =
+      document.documentElement.getAttribute('data-theme') === 'light'
+        ? LIGHT_PALETTE
+        : DARK_PALETTE
+
+    const updateTheme = () => {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light'
+      palette = isLight ? LIGHT_PALETTE : DARK_PALETTE
+    }
+
+    const themeObserver = new MutationObserver(updateTheme)
     themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
     })
 
-    let mx = 0
-    let my = 0
-    const onMove = (e: MouseEvent) => {
-      mx = (e.clientX / window.innerWidth - 0.5) * 2
-      my = (e.clientY / window.innerHeight - 0.5) * 2
-    }
-    const onResize = () => {
-      renderer.setSize(window.innerWidth, window.innerHeight)
-      camera.aspect = window.innerWidth / window.innerHeight
-      camera.updateProjectionMatrix()
-    }
+    let mouseX = -9999
+    let mouseY = -9999
+    let mouseActive = false
+    let scrollOffset = window.scrollY * 0.08
+    let targetScrollOffset = scrollOffset
 
-    document.addEventListener('mousemove', onMove, { passive: true })
-    window.addEventListener('resize', onResize)
-
-    const clk = new THREE.Clock()
-    let rafId = 0
-    let isPaused = false
-
-    function anim() {
-      if (isPaused) return
-      rafId = requestAnimationFrame(anim)
-      const t = clk.getElapsedTime()
-      pts.rotation.y = t * 0.016
-      pts.rotation.x = t * 0.004
-      camera.position.x += (mx * 3 - camera.position.x) * 0.028
-      camera.position.y += (-my * 3 - camera.position.y) * 0.028
-      shapes.forEach((s, i) => {
-        s.rotation.x = t * (0.11 + i * 0.06)
-        s.rotation.y = t * (0.08 + i * 0.04)
-      })
-      renderer.render(scene, camera)
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isFinePointer) return
+      mouseX = e.clientX
+      mouseY = e.clientY
+      mouseActive = true
     }
 
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        isPaused = true
-        cancelAnimationFrame(rafId)
-      } else {
-        if (isPaused) {
-          isPaused = false
-          clk.start() // reset delta
-          anim()
+    const onMouseLeave = () => {
+      mouseActive = false
+    }
+
+    const onScroll = () => {
+      targetScrollOffset = window.scrollY * 0.08
+    }
+
+    resize()
+    window.addEventListener('resize', resize)
+    if (isFinePointer) {
+      document.addEventListener('mousemove', onMouseMove, { passive: true })
+      document.addEventListener('mouseleave', onMouseLeave)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+
+    const drawDotGrid = (yShift: number) => {
+      const spacing = 44
+      const offsetY = ((-yShift % spacing) + spacing) % spacing
+      ctx.fillStyle = palette.dotGrid
+      for (let x = spacing * 0.5; x < width; x += spacing) {
+        for (let y = offsetY; y < height; y += spacing) {
+          ctx.fillRect(x, y, 1.2, 1.2)
         }
       }
     }
 
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    anim()
+    const spawnPacket = (maxPackets: number, linkDist: number) => {
+      if (packets.length >= maxPackets || nodes.length < 2) return
+      const linkDistSq = linkDist * linkDist
+      // Try a few random pairs to find an active edge
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const from = Math.floor(Math.random() * nodes.length)
+        const to = Math.floor(Math.random() * nodes.length)
+        if (from === to) continue
+        const dx = nodes[to].x - nodes[from].x
+        const dy = nodes[to].y - nodes[from].y
+        if (dx * dx + dy * dy <= linkDistSq) {
+          packets.push({
+            from,
+            to,
+            progress: 0,
+            speed: 0.011 + Math.random() * 0.012,
+            colorIdx: nodes[from].colorIdx,
+          })
+          return
+        }
+      }
+    }
+
+    let rafId = 0
+    let isPaused = false
+    let frameCount = 0
+
+    const renderFrame = (animate: boolean) => {
+      ctx.clearRect(0, 0, width, height)
+
+      scrollOffset += (targetScrollOffset - scrollOffset) * 0.08
+      drawDotGrid(scrollOffset)
+
+      const linkDist = getLinkDist()
+      const linkDistSq = linkDist * linkDist
+      const pointerDist = 185
+      const pointerDistSq = pointerDist * pointerDist
+
+      // Soft cursor radial glow
+      if (mouseActive && isFinePointer) {
+        const grad = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, pointerDist)
+        grad.addColorStop(0, `rgba(${palette.pointerRgb}, 0.08)`)
+        grad.addColorStop(1, `rgba(${palette.pointerRgb}, 0)`)
+        ctx.fillStyle = grad
+        ctx.beginPath()
+        ctx.arc(mouseX, mouseY, pointerDist, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      // Update nodes
+      if (animate) {
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i]
+          n.x += n.vx
+          n.y += n.vy
+
+          if (n.x < -20) n.x = width + 20
+          else if (n.x > width + 20) n.x = -20
+          if (n.y < -20) n.y = height + 20
+          else if (n.y > height + 20) n.y = -20
+
+          if (mouseActive && isFinePointer) {
+            const dx = mouseX - n.x
+            const dy = mouseY - n.y
+            const dSq = dx * dx + dy * dy
+            if (dSq > 1600 && dSq < pointerDistSq) {
+              n.x += dx * 0.0022
+              n.y += dy * 0.0022
+            }
+          }
+
+          if (n.pulse > 0) {
+            n.pulse = Math.max(0, n.pulse - 0.025)
+          }
+        }
+      }
+
+      // Draw edges between nearby nodes
+      ctx.lineWidth = 1
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i]
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j]
+          const dx = b.x - a.x
+          const dy = b.y - a.y
+          const dSq = dx * dx + dy * dy
+          if (dSq < linkDistSq) {
+            const alpha = (1 - Math.sqrt(dSq) / linkDist) * palette.edgeMaxAlpha
+            ctx.strokeStyle = `rgba(${palette.edgeRgb}, ${alpha.toFixed(3)})`
+            ctx.beginPath()
+            ctx.moveTo(a.x, a.y)
+            ctx.lineTo(b.x, b.y)
+            ctx.stroke()
+          }
+        }
+
+        // Faint live links to cursor
+        if (mouseActive && isFinePointer) {
+          const dx = mouseX - a.x
+          const dy = mouseY - a.y
+          const dSq = dx * dx + dy * dy
+          if (dSq < pointerDistSq) {
+            const alpha = (1 - Math.sqrt(dSq) / pointerDist) * (palette.edgeMaxAlpha * 1.45)
+            ctx.strokeStyle = `rgba(${palette.pointerRgb}, ${alpha.toFixed(3)})`
+            ctx.beginPath()
+            ctx.moveTo(a.x, a.y)
+            ctx.lineTo(mouseX, mouseY)
+            ctx.stroke()
+          }
+        }
+      }
+
+      // Update & draw traveling event packets
+      if (animate) {
+        frameCount++
+        const maxPackets = width < 768 ? 7 : 14
+        if (frameCount % 14 === 0) {
+          spawnPacket(maxPackets, linkDist)
+        }
+
+        for (let i = packets.length - 1; i >= 0; i--) {
+          const pkt = packets[i]
+          const a = nodes[pkt.from]
+          const b = nodes[pkt.to]
+          if (!a || !b) {
+            packets.splice(i, 1)
+            continue
+          }
+
+          const dx = b.x - a.x
+          const dy = b.y - a.y
+          if (dx * dx + dy * dy > linkDistSq * 1.35) {
+            packets.splice(i, 1)
+            continue
+          }
+
+          pkt.progress += pkt.speed
+          if (pkt.progress >= 1) {
+            b.pulse = 1
+            packets.splice(i, 1)
+            continue
+          }
+
+          const px = a.x + dx * pkt.progress
+          const py = a.y + dy * pkt.progress
+          const rgb = palette.nodeColors[pkt.colorIdx]
+
+          ctx.fillStyle = `rgba(${rgb}, ${palette.packetAlpha})`
+          ctx.beginPath()
+          ctx.arc(px, py, 2.1, 0, Math.PI * 2)
+          ctx.fill()
+
+          ctx.fillStyle = `rgba(${rgb}, 0.22)`
+          ctx.beginPath()
+          ctx.arc(px, py, 5.2, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+
+      // Draw nodes + arrival pulse rings
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i]
+        const rgb = palette.nodeColors[n.colorIdx]
+
+        if (n.pulse > 0) {
+          const ringRadius = n.radius + (1 - n.pulse) * 11
+          ctx.strokeStyle = `rgba(${rgb}, ${(n.pulse * 0.42).toFixed(3)})`
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.arc(n.x, n.y, ringRadius, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+
+        ctx.fillStyle = `rgba(${rgb}, ${palette.nodeAlpha})`
+        ctx.beginPath()
+        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+
+    if (prefersReducedMotion) {
+      renderFrame(false)
+    } else {
+      const tick = () => {
+        if (isPaused) return
+        renderFrame(true)
+        rafId = requestAnimationFrame(tick)
+      }
+
+      const onVisibilityChange = () => {
+        if (document.visibilityState === 'hidden') {
+          isPaused = true
+          cancelAnimationFrame(rafId)
+        } else if (isPaused) {
+          isPaused = false
+          tick()
+        }
+      }
+
+      document.addEventListener('visibilitychange', onVisibilityChange)
+      tick()
+
+      return () => {
+        cancelAnimationFrame(rafId)
+        themeObserver.disconnect()
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+        window.removeEventListener('resize', resize)
+        if (isFinePointer) {
+          document.removeEventListener('mousemove', onMouseMove)
+          document.removeEventListener('mouseleave', onMouseLeave)
+        }
+        window.removeEventListener('scroll', onScroll)
+      }
+    }
 
     return () => {
-      cancelAnimationFrame(rafId)
       themeObserver.disconnect()
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-      document.removeEventListener('mousemove', onMove)
-      window.removeEventListener('resize', onResize)
-      pts.geometry.dispose()
-      ;(pts.material as THREE.Material).dispose()
-      shapes.forEach((s) => {
-        s.geometry.dispose()
-        ;(s.material as THREE.Material).dispose()
-      })
-      renderer.dispose()
+      window.removeEventListener('resize', resize)
+      if (isFinePointer) {
+        document.removeEventListener('mousemove', onMouseMove)
+        document.removeEventListener('mouseleave', onMouseLeave)
+      }
+      window.removeEventListener('scroll', onScroll)
     }
-  }, [shouldRender])
-
-  if (!shouldRender) {
-    return null
-  }
+  }, [])
 
   return (
     <canvas
