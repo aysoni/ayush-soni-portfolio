@@ -23,7 +23,7 @@ export const typedPhrases = [
 ]
 
 export const heroStats = [
-  { value: '~3', label: 'Years Exp.' },
+  { value: '3', label: 'Years Exp.' },
   { value: '20+', label: 'Projects' },
   { value: '35%', label: 'API Latency ↓' },
   { value: '700+', label: 'Commits' },
