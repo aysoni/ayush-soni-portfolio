@@ -57,7 +57,7 @@ export const skillGroups = [
   { title: 'Messaging & Workflow', tags: ['Apache Kafka', 'Camunda BPM'] },
   // Renamed from "DevOps & Cloud" — no cloud platform appears on the resume
   { title: 'DevOps & Tools', tags: ['Git', 'GitLab', 'Jenkins', 'CI/CD Pipelines', 'Docker', 'Linux'] },
-  { title: 'AI-Augmented Development', tags: ['Claude (Anthropic)', 'Amazon Q Developer', 'AI Code Generation & Debugging', 'AI Code Review', 'Prompt Engineering'] },
+  { title: 'AI-Augmented Development', tags: ['Claude (Anthropic)', 'Kiro IDE/CLI', 'AI Code Generation & Debugging', 'AI Code Review', 'Prompt Engineering'] },
   { title: 'Security & Testing', tags: ['OAuth2', 'JWT', 'RBAC', 'JUnit'] },
   { title: 'Tools & IDEs', tags: ['Maven', 'IntelliJ IDEA', 'WebLogic', 'Postman'] },
   // New group, matches "Practices" on the resume
