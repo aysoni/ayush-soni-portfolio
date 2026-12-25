@@ -9,7 +9,6 @@ export const personal = {
   location: 'Pune, India',
   linkedin: 'https://linkedin.com/in/soni-ayush',
   github: 'https://github.com/aysoni',
-  navLogo: 'AS',
   /** Base filename without .pdf — download appends `_YYYY-MM-DD` before `.pdf` */
   resumeFileBase: 'Ayush_Soni_Resume',
   /** Served from public/resume/ */

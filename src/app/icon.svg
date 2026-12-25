@@ -1,13 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#080c14" />
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2" />
-  <text
-    x="32"
-    y="40"
-    text-anchor="middle"
-    font-family="monospace"
-    font-size="24"
-    font-weight="700"
-    fill="#38bdf8"
-  >&lt;/&gt;</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="as-accent" x1="8" y1="14" x2="40" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <linearGradient id="as-frame" x1="2" y1="2" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.6" />
+      <stop offset="55%" stop-color="#34d399" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#34d399" stop-opacity="0.58" />
+    </linearGradient>
+  </defs>
+  <rect x="1.75" y="1.75" width="44.5" height="44.5" rx="12" fill="#080c14" stroke="url(#as-frame)" stroke-width="1.5" />
+  <path d="M10 32.5L16 15.5L22 32.5" stroke="url(#as-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M12.3 26.8H19.7" stroke="url(#as-accent)" stroke-width="3" stroke-linecap="round" />
+  <path d="M37.4 18.6C36.2 16.5 34.5 15.5 32.5 15.5C29.8 15.5 28 17.2 28 19.6C28 22.1 29.9 23.1 33 23.9C36.2 24.7 38 25.8 38 28.4C38 30.8 36 32.5 33 32.5C30.8 32.5 29 31.6 27.9 29.5" stroke="url(#as-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="38.2" cy="9.8" r="1.5" fill="#34d399" />
 </svg>

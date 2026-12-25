@@ -3,8 +3,8 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { personal } from '@/lib/data'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { LogoMark } from '@/components/ui/LogoMark'
 
 const mainLinks = [
   { href: '/#hero', id: 'hero', label: 'Home' },
@@ -140,12 +140,8 @@ export function Navbar() {
           style={{ width: '100%', transform: 'scaleX(0)' }}
         />
         {/* Logo */}
-        <Link href="/" className="nav-logo">
-          <span className="king-crown" aria-hidden="true">
-            &lt;/&gt;
-          </span>
-          &nbsp;{personal.navLogo}
-          <span style={{ color: 'var(--muted)' }}>.dev</span>
+        <Link href="/" className="nav-logo" aria-label="Ayush Soni — Home">
+          <LogoMark size={38} />
         </Link>
 
         {/* Desktop Links */}

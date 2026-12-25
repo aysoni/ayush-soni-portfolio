@@ -50,6 +50,8 @@
   --error-bg: rgba(239, 68, 68, 0.08);
   --success-color: #10b981;
   --modal-bg: var(--bg2);
+  --logo-grad-start: #38bdf8;
+  --logo-grad-end: #34d399;
 }
 
 [data-theme="light"] {
@@ -98,6 +100,8 @@
   --error-bg: rgba(220, 38, 38, 0.06);
   --success-color: #059669;
   --modal-bg: var(--card);
+  --logo-grad-start: #0f172a;
+  --logo-grad-end: #b8860b;
 }
 
 /* Base & Utilities */
@@ -267,17 +271,35 @@ nav.scrolled { box-shadow: var(--nav-shadow); }
 }
 
 .nav-logo {
-  font-family: var(--mono);
-  font-size: 0.82rem;
-  color: var(--gold);
-  letter-spacing: 0.22em;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
   text-decoration: none;
+  border-radius: 12px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
 }
 
-.king-crown { font-size: 1.15rem; }
+.nav-logo:hover {
+  transform: translateY(-1px) scale(1.04);
+  filter: drop-shadow(0 0 12px rgba(var(--accent-rgb), 0.35));
+}
+
+.logo-mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.logo-mark-bg {
+  fill: rgba(var(--accent-rgb), 0.06);
+  transition: fill 0.22s ease;
+}
+
+.nav-logo:hover .logo-mark-bg {
+  fill: rgba(var(--accent-rgb), 0.12);
+}
+
+.logo-mark-dot {
+  transition: opacity 0.22s ease;
+}
 
 .nav-links {
   display: flex;
@@ -1945,7 +1967,15 @@ footer {
   gap: 16px;
 }
 
-.fn { font-family: var(--mono); color: var(--gold); font-size: 0.8rem; }
+.fn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  color: var(--gold);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+}
 .fc { color: var(--muted); font-size: 0.75rem; font-family: var(--mono); }
 
 /* Back to Top */
