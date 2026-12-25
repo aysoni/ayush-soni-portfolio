@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { AnimatePresence, m, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import { projects } from '@/lib/data'
 import { ProjectDiagram } from '@/components/ui/ProjectDiagram'
 import { cardVariant, staggerContainer } from '@/lib/motion'
+import { Icon } from '@/components/ui/Icon'
 
 type ProjectItem = (typeof projects)[0]
 
@@ -13,11 +14,11 @@ function ProjectCard({
   onInspect,
 }: {
   project: ProjectItem
-  onInspect: (project: ProjectItem) => void
+  onInspect: (project: ProjectItem, trigger: HTMLButtonElement | null) => void
 }) {
   const cardRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
-  // Subtle 3D tilt for fine-pointer devices
   const x = useMotionValue(0)
   const y = useMotionValue(0)
 
@@ -32,17 +33,8 @@ function ProjectCard({
     if (!window.matchMedia('(pointer: fine)').matches) return
 
     const rect = cardRef.current.getBoundingClientRect()
-    const width = rect.width
-    const height = rect.height
-
-    const mouseX = e.clientX - rect.left
-    const mouseY = e.clientY - rect.top
-
-    const xPct = mouseX / width - 0.5
-    const yPct = mouseY / height - 0.5
-
-    x.set(xPct)
-    y.set(yPct)
+    x.set((e.clientX - rect.left) / rect.width - 0.5)
+    y.set((e.clientY - rect.top) / rect.height - 0.5)
   }
 
   const handleMouseLeave = () => {
@@ -51,7 +43,7 @@ function ProjectCard({
   }
 
   return (
-    <motion.div
+    <m.div
       ref={cardRef}
       variants={cardVariant}
       onMouseMove={handleMouseMove}
@@ -63,11 +55,11 @@ function ProjectCard({
       }}
       className="proj-card"
     >
-      <div className="proj-card-glow" aria-hidden />
+      <div className="proj-card-glow" aria-hidden="true" />
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div className="proj-icon">
-          <i className={project.iconClass} />
+          <Icon name={project.iconName} />
         </div>
         <div className="proj-meta">
           <span className="proj-num">{project.num}</span> · {project.client}
@@ -78,10 +70,8 @@ function ProjectCard({
 
       <div className="proj-desc">{project.desc}</div>
 
-      {/* Mini Architecture / Flow Diagram */}
       <ProjectDiagram type={project.diagramType} />
 
-      {/* Tech Stack Pills */}
       <div className="proj-tech">
         {project.tech.map((t) => (
           <span key={t} className="tc">
@@ -90,16 +80,14 @@ function ProjectCard({
         ))}
       </div>
 
-      {/* Metrics / Evidence */}
       <div className="proj-metrics">
-        {project.metrics.map((m, j) => (
+        {project.metrics.map((metric, j) => (
           <div key={j} className="proj-metric">
-            {m}
+            {metric}
           </div>
         ))}
       </div>
 
-      {/* Proof-of-Work Action Buttons */}
       <div className="proj-actions">
         <a
           href={project.links.github}
@@ -107,33 +95,67 @@ function ProjectCard({
           rel="noopener noreferrer"
           className="proj-btn proj-btn-primary"
         >
-          <i className="fab fa-github" /> GitHub Repo
+          <Icon name="github" /> GitHub Repo
         </a>
         <button
+          ref={triggerRef}
           type="button"
           className="proj-btn proj-btn-outline"
-          onClick={() => onInspect(project)}
+          onClick={() => onInspect(project, triggerRef.current)}
         >
-          <i className="fas fa-expand-alt" /> Inspect Architecture
+          <Icon name="expand-alt" /> Inspect Architecture
         </button>
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 
 export function Projects() {
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null)
+  const modalRef = useRef<HTMLDivElement>(null)
+  const closeBtnRef = useRef<HTMLButtonElement>(null)
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null)
+
+  const openModal = (project: ProjectItem, trigger: HTMLButtonElement | null) => {
+    lastTriggerRef.current = trigger
+    setSelectedProject(project)
+  }
 
   useEffect(() => {
     if (!selectedProject) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedProject(null)
-    }
+
+    const triggerEl = lastTriggerRef.current
+    const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    closeBtnRef.current?.focus()
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedProject(null)
+        return
+      }
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
+
     window.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKeyDown)
+      triggerEl?.focus()
     }
   }, [selectedProject])
 
@@ -144,7 +166,7 @@ export function Projects() {
         Featured <span>Projects</span>
       </div>
 
-      <motion.div
+      <m.div
         className="projects-grid"
         variants={staggerContainer(0.15, 0.05)}
         initial="hidden"
@@ -152,13 +174,13 @@ export function Projects() {
         viewport={{ once: true, amount: 0.15 }}
       >
         {projects.map((p) => (
-          <ProjectCard key={p.num} project={p} onInspect={setSelectedProject} />
+          <ProjectCard key={p.num} project={p} onInspect={openModal} />
         ))}
-      </motion.div>
+      </m.div>
 
       <AnimatePresence>
         {selectedProject && (
-          <motion.div
+          <m.div
             className="proj-modal-backdrop"
             role="dialog"
             aria-modal="true"
@@ -168,7 +190,8 @@ export function Projects() {
             exit={{ opacity: 0 }}
             onClick={() => setSelectedProject(null)}
           >
-            <motion.div
+            <m.div
+              ref={modalRef}
               className="proj-modal"
               initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -186,6 +209,7 @@ export function Projects() {
                   </h3>
                 </div>
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   className="proj-modal-close"
                   aria-label="Close architecture view"
@@ -210,14 +234,14 @@ export function Projects() {
               </div>
 
               <div className="proj-metrics">
-                {selectedProject.metrics.map((m, idx) => (
+                {selectedProject.metrics.map((metric, idx) => (
                   <div key={idx} className="proj-metric">
-                    {m}
+                    {metric}
                   </div>
                 ))}
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </section>

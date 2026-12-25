@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { personal } from '@/lib/data'
 import { cardVariant, staggerContainer } from '@/lib/motion'
+import { Icon } from '@/components/ui/Icon'
 
 const HELP_TOPICS = [
   'Backend & Microservices',
@@ -24,6 +25,7 @@ export function Contact() {
     email: '',
     subject: '',
     message: '',
+    honeypot: '',
   })
   const [status, setStatus] = useState<FormStatus>('idle')
   const [errorMessage, setErrorMessage] = useState('')
@@ -45,12 +47,14 @@ export function Contact() {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
-  const handleTopicSelect = (topic: string) => {
-    setSelectedTopic(topic)
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Bot trap — silently pretend success if hidden honeypot field is filled
+    if (formData.honeypot.trim() !== '') {
+      setStatus('success')
+      return
+    }
+
     setStatus('loading')
     setErrorMessage('')
 
@@ -72,6 +76,7 @@ export function Contact() {
           subject: formData.subject.trim() || selectedTopic,
           message: formData.message,
           _subject: finalSubject,
+          _honey: formData.honeypot,
           _captcha: 'false',
           _template: 'table',
         }),
@@ -85,7 +90,6 @@ export function Contact() {
         throw new Error(data?.message || 'Could not deliver message automatically.')
       }
     } catch (err: unknown) {
-      console.error('Contact form error:', err)
       setStatus('error')
       setErrorMessage(
         err instanceof Error && err.message
@@ -103,6 +107,7 @@ export function Contact() {
       email: '',
       subject: '',
       message: '',
+      honeypot: '',
     })
   }
 
@@ -113,7 +118,7 @@ export function Contact() {
         Let&apos;s <span>Connect</span>
       </div>
 
-      <motion.div
+      <m.div
         className="contact-grid"
         variants={staggerContainer(0.12, 0.05)}
         initial="hidden"
@@ -121,7 +126,7 @@ export function Contact() {
         viewport={{ once: true, amount: 0.15 }}
       >
         {/* Left Column: Direct Info & Availability Card */}
-        <motion.div className="contact-info-card" variants={cardVariant}>
+        <m.div className="contact-info-card" variants={cardVariant}>
           <div>
             <p className="contact-desc">
               I&apos;m open to backend engineering roles, microservices architecture, and technical
@@ -129,9 +134,8 @@ export function Contact() {
               say hello — my inbox is always open.
             </p>
 
-            {/* Status badge */}
             <div className="contact-status-card" style={{ marginTop: '14px' }}>
-              <span className="status-indicator">
+              <span className="status-indicator" aria-hidden="true">
                 <span className="status-dot" />
                 <span className="status-pulse" />
               </span>
@@ -142,7 +146,6 @@ export function Contact() {
             </div>
           </div>
 
-          {/* Direct channels */}
           <div className="contact-direct-items">
             <div className="contact-direct-row">
               <a
@@ -151,7 +154,7 @@ export function Contact() {
                 title="Click to email directly"
               >
                 <div className="cdc-icon">
-                  <i className="fas fa-envelope" />
+                  <Icon name="envelope" />
                 </div>
                 <div className="cdc-text">
                   <span className="cdc-label">Direct Email</span>
@@ -165,7 +168,7 @@ export function Contact() {
                 aria-label="Copy email address"
                 title="Copy email address"
               >
-                <i className={copiedField === 'email' ? 'fas fa-check' : 'far fa-copy'} />
+                <Icon name={copiedField === 'email' ? 'check' : 'copy'} />
                 <span>{copiedField === 'email' ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
@@ -177,7 +180,7 @@ export function Contact() {
                 title="Click to call"
               >
                 <div className="cdc-icon">
-                  <i className="fas fa-phone" />
+                  <Icon name="phone" />
                 </div>
                 <div className="cdc-text">
                   <span className="cdc-label">Phone</span>
@@ -191,14 +194,14 @@ export function Contact() {
                 aria-label="Copy phone number"
                 title="Copy phone number"
               >
-                <i className={copiedField === 'phone' ? 'fas fa-check' : 'far fa-copy'} />
+                <Icon name={copiedField === 'phone' ? 'check' : 'copy'} />
                 <span>{copiedField === 'phone' ? 'Copied' : 'Copy'}</span>
               </button>
             </div>
 
             <div className="contact-direct-card">
               <div className="cdc-icon">
-                <i className="fas fa-map-marker-alt" />
+                <Icon name="map-marker-alt" />
               </div>
               <div className="cdc-text">
                 <span className="cdc-label">Location</span>
@@ -207,7 +210,6 @@ export function Contact() {
             </div>
           </div>
 
-          {/* Social Profiles */}
           <div className="contact-social-row">
             <Link
               href={personal.linkedin}
@@ -215,7 +217,7 @@ export function Contact() {
               rel="noopener noreferrer"
               className="cl"
             >
-              <i className="fab fa-linkedin" /> LinkedIn
+              <Icon name="linkedin" className="cl-icon" /> LinkedIn
             </Link>
             <Link
               href={personal.github}
@@ -223,13 +225,13 @@ export function Contact() {
               rel="noopener noreferrer"
               className="cl"
             >
-              <i className="fab fa-github" /> GitHub
+              <Icon name="github" className="cl-icon" /> GitHub
             </Link>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Right Column: Contact Form Card */}
-        <motion.div className="contact-form-card" variants={cardVariant}>
+        <m.div className="contact-form-card" variants={cardVariant}>
           <div className="form-header">
             <div className="form-title">Send a Message</div>
             <div className="form-subtitle">
@@ -240,29 +242,39 @@ export function Contact() {
           {status === 'success' ? (
             <div className="form-success-alert">
               <div className="success-header">
-                <i className="fas fa-check-circle" />
+                <Icon name="check-circle" />
                 <span>Message Sent Successfully!</span>
               </div>
               <p className="success-body">
-                Thank you, <strong>{formData.name}</strong>! Your message regarding{' '}
+                Thank you, <strong>{formData.name || 'friend'}</strong>! Your message regarding{' '}
                 <strong>{formData.subject.trim() || selectedTopic}</strong> has been sent directly to{' '}
                 <strong>{personal.email}</strong>. I will get back to you shortly.
               </p>
               <div className="success-actions">
-                <button
-                  type="button"
-                  className="btn-copy-msg"
-                  onClick={handleReset}
-                >
-                  <i className="fas fa-paper-plane" /> Send another message
+                <button type="button" className="btn-copy-msg" onClick={handleReset}>
+                  <Icon name="paper-plane" /> Send another message
                 </button>
               </div>
             </div>
           ) : (
             <form className="contact-form" onSubmit={handleSubmit}>
+              {/* Honeypot anti-spam field */}
+              <div className="sr-only" aria-hidden="true">
+                <label htmlFor="contact-website">Website</label>
+                <input
+                  id="contact-website"
+                  type="text"
+                  name="honeypot"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.honeypot}
+                  onChange={handleChange}
+                />
+              </div>
+
               {status === 'error' && (
-                <div className="form-error-alert">
-                  <i className="fas fa-exclamation-circle" />
+                <div className="form-error-alert" role="alert">
+                  <Icon name="exclamation-circle" />
                   <span>{errorMessage}</span>
                 </div>
               )}
@@ -305,7 +317,6 @@ export function Contact() {
                 </div>
               </div>
 
-              {/* What they want help with */}
               <div className="form-group">
                 <label className="form-label">
                   What do you need help with? <span>*</span>
@@ -319,7 +330,7 @@ export function Contact() {
                       className={`help-topic-pill ${
                         selectedTopic === topic ? 'active' : ''
                       }`}
-                      onClick={() => handleTopicSelect(topic)}
+                      onClick={() => setSelectedTopic(topic)}
                     >
                       {topic}
                     </button>
@@ -327,7 +338,6 @@ export function Contact() {
                 </div>
               </div>
 
-              {/* Subject */}
               <div className="form-group">
                 <label htmlFor="contact-subject" className="form-label">
                   Subject (Optional)
@@ -368,18 +378,18 @@ export function Contact() {
               >
                 {status === 'loading' ? (
                   <>
-                    <i className="fas fa-circle-notch fa-spin" /> Sending...
+                    <Icon name="spinner" /> Sending...
                   </>
                 ) : (
                   <>
-                    <i className="fas fa-paper-plane" /> Send Message
+                    <Icon name="paper-plane" /> Send Message
                   </>
                 )}
               </button>
             </form>
           )}
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
     </section>
   )
 }

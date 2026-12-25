@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { blogPosts } from '@/lib/data'
 import { SectionLabel } from '@/components/ui/SectionLabel'
+import '@/styles/blog.css'
 
 export const metadata = {
   title: 'Blog — Ayush Soni',
@@ -37,11 +38,7 @@ export default function BlogPage() {
 
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {blogPosts.map((post) => (
-          <Link
-            key={post.slug}
-            href={`/blog/${post.slug}/`}
-            className="blog-card"
-          >
+          <Link key={post.slug} href={`/blog/${post.slug}/`} className="blog-card">
             <div>
               <div
                 style={{

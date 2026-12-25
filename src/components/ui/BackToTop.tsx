@@ -1,23 +1,51 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, m } from 'framer-motion'
+
+const RADIUS = 19
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export function BackToTop() {
   const [visible, setVisible] = useState(false)
-  const [progress, setProgress] = useState(0)
+  const circleRef = useRef<SVGCircleElement>(null)
 
   useEffect(() => {
-    const onScroll = () => {
+    let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+    let rafId = 0
+
+    const update = () => {
+      rafId = 0
       const y = window.scrollY
-      setVisible(y > 400)
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight
-      setProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0)
+      const show = y > 400
+      setVisible((prev) => (prev === show ? prev : show))
+      if (circleRef.current) {
+        const progress = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0
+        circleRef.current.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - progress))
+      }
     }
 
-    onScroll()
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update)
+    }
+
+    const measure = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      onScroll()
+    }
+
+    measure()
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    resizeObserver?.observe(document.body)
+    window.addEventListener('resize', measure, { passive: true })
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      resizeObserver?.disconnect()
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
   const scrollToTop = () => {
@@ -28,14 +56,10 @@ export function BackToTop() {
     })
   }
 
-  const radius = 19
-  const circumference = 2 * Math.PI * radius
-  const strokeDashoffset = circumference * (1 - progress)
-
   return (
     <AnimatePresence>
       {visible && (
-        <motion.button
+        <m.button
           type="button"
           className="back-to-top"
           onClick={scrollToTop}
@@ -48,14 +72,15 @@ export function BackToTop() {
           whileTap={{ scale: 0.92 }}
         >
           <svg className="back-to-top-ring" viewBox="0 0 44 44" aria-hidden="true">
-            <circle className="back-to-top-track" cx="22" cy="22" r={radius} />
+            <circle className="back-to-top-track" cx="22" cy="22" r={RADIUS} />
             <circle
+              ref={circleRef}
               className="back-to-top-progress"
               cx="22"
               cy="22"
-              r={radius}
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
+              r={RADIUS}
+              strokeDasharray={CIRCUMFERENCE}
+              strokeDashoffset={CIRCUMFERENCE}
             />
           </svg>
           <svg
@@ -73,9 +98,8 @@ export function BackToTop() {
             <path d="M12 19V5" />
             <path d="M5 12l7-7 7 7" />
           </svg>
-        </motion.button>
+        </m.button>
       )}
     </AnimatePresence>
   )
 }
-

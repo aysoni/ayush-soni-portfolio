@@ -50,6 +50,8 @@ const LIGHT_PALETTE: Palette = {
   packetAlpha: 0.85,
 }
 
+const GRID_SPACING = 44
+
 export function BackgroundCanvas() {
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -71,9 +73,9 @@ export function BackgroundCanvas() {
     let dpr = Math.min(window.devicePixelRatio || 1, 2)
 
     const getNodeCount = () => {
-      const areaFactor = Math.round((width * height) / 26000)
-      const cap = width < 768 || isLowPower ? 26 : 56
-      const floor = width < 768 ? 16 : 28
+      const areaFactor = Math.round((width * height) / 28000)
+      const cap = width < 768 || isLowPower ? 24 : 48
+      const floor = width < 768 ? 16 : 26
       return Math.max(floor, Math.min(cap, areaFactor))
     }
 
@@ -100,6 +102,26 @@ export function BackgroundCanvas() {
       packets = []
     }
 
+    let palette: Palette =
+      document.documentElement.getAttribute('data-theme') === 'light'
+        ? LIGHT_PALETTE
+        : DARK_PALETTE
+
+    // Offscreen 44x44 tile replaces hundreds of per-frame fillRect calls
+    let dotPattern: CanvasPattern | null = null
+    const buildDotPattern = () => {
+      const tile = document.createElement('canvas')
+      tile.width = GRID_SPACING
+      tile.height = GRID_SPACING
+      const tctx = tile.getContext('2d')
+      if (!tctx) return
+      tctx.fillStyle = palette.dotGrid
+      tctx.fillRect(GRID_SPACING * 0.5, GRID_SPACING * 0.5, 1.3, 1.3)
+      dotPattern = ctx.createPattern(tile, 'repeat')
+    }
+
+    buildDotPattern()
+
     const resize = () => {
       width = window.innerWidth
       height = window.innerHeight
@@ -112,14 +134,11 @@ export function BackgroundCanvas() {
       initNetwork()
     }
 
-    let palette: Palette =
-      document.documentElement.getAttribute('data-theme') === 'light'
-        ? LIGHT_PALETTE
-        : DARK_PALETTE
-
     const updateTheme = () => {
       const isLight = document.documentElement.getAttribute('data-theme') === 'light'
       palette = isLight ? LIGHT_PALETTE : DARK_PALETTE
+      buildDotPattern()
+      if (prefersReducedMotion) renderFrame(false)
     }
 
     const themeObserver = new MutationObserver(updateTheme)
@@ -149,29 +168,19 @@ export function BackgroundCanvas() {
       targetScrollOffset = window.scrollY * 0.08
     }
 
-    resize()
-    window.addEventListener('resize', resize)
-    if (isFinePointer) {
-      document.addEventListener('mousemove', onMouseMove, { passive: true })
-      document.addEventListener('mouseleave', onMouseLeave)
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-
     const drawDotGrid = (yShift: number) => {
-      const spacing = 44
-      const offsetY = ((-yShift % spacing) + spacing) % spacing
-      ctx.fillStyle = palette.dotGrid
-      for (let x = spacing * 0.5; x < width; x += spacing) {
-        for (let y = offsetY; y < height; y += spacing) {
-          ctx.fillRect(x, y, 1.2, 1.2)
-        }
-      }
+      if (!dotPattern) return
+      const offsetY = ((-yShift % GRID_SPACING) + GRID_SPACING) % GRID_SPACING
+      ctx.save()
+      ctx.translate(0, offsetY - GRID_SPACING)
+      ctx.fillStyle = dotPattern
+      ctx.fillRect(0, 0, width, height + GRID_SPACING * 2)
+      ctx.restore()
     }
 
     const spawnPacket = (maxPackets: number, linkDist: number) => {
       if (packets.length >= maxPackets || nodes.length < 2) return
       const linkDistSq = linkDist * linkDist
-      // Try a few random pairs to find an active edge
       for (let attempt = 0; attempt < 8; attempt++) {
         const from = Math.floor(Math.random() * nodes.length)
         const to = Math.floor(Math.random() * nodes.length)
@@ -194,6 +203,8 @@ export function BackgroundCanvas() {
     let rafId = 0
     let isPaused = false
     let frameCount = 0
+    let lastFrameTime = 0
+    const minFrameInterval = isLowPower ? 1000 / 30 : 0
 
     const renderFrame = (animate: boolean) => {
       ctx.clearRect(0, 0, width, height)
@@ -245,8 +256,9 @@ export function BackgroundCanvas() {
         }
       }
 
-      // Draw edges between nearby nodes
+      // Draw edges using globalAlpha + fixed RGB stroke to minimize string allocations
       ctx.lineWidth = 1
+      ctx.strokeStyle = `rgb(${palette.edgeRgb})`
       for (let i = 0; i < nodes.length; i++) {
         const a = nodes[i]
         for (let j = i + 1; j < nodes.length; j++) {
@@ -255,23 +267,24 @@ export function BackgroundCanvas() {
           const dy = b.y - a.y
           const dSq = dx * dx + dy * dy
           if (dSq < linkDistSq) {
-            const alpha = (1 - Math.sqrt(dSq) / linkDist) * palette.edgeMaxAlpha
-            ctx.strokeStyle = `rgba(${palette.edgeRgb}, ${alpha.toFixed(3)})`
+            ctx.globalAlpha = (1 - Math.sqrt(dSq) / linkDist) * palette.edgeMaxAlpha
             ctx.beginPath()
             ctx.moveTo(a.x, a.y)
             ctx.lineTo(b.x, b.y)
             ctx.stroke()
           }
         }
+      }
 
-        // Faint live links to cursor
-        if (mouseActive && isFinePointer) {
+      if (mouseActive && isFinePointer) {
+        ctx.strokeStyle = `rgb(${palette.pointerRgb})`
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i]
           const dx = mouseX - a.x
           const dy = mouseY - a.y
           const dSq = dx * dx + dy * dy
           if (dSq < pointerDistSq) {
-            const alpha = (1 - Math.sqrt(dSq) / pointerDist) * (palette.edgeMaxAlpha * 1.45)
-            ctx.strokeStyle = `rgba(${palette.pointerRgb}, ${alpha.toFixed(3)})`
+            ctx.globalAlpha = (1 - Math.sqrt(dSq) / pointerDist) * (palette.edgeMaxAlpha * 1.45)
             ctx.beginPath()
             ctx.moveTo(a.x, a.y)
             ctx.lineTo(mouseX, mouseY)
@@ -279,12 +292,13 @@ export function BackgroundCanvas() {
           }
         }
       }
+      ctx.globalAlpha = 1
 
       // Update & draw traveling event packets
       if (animate) {
         frameCount++
-        const maxPackets = width < 768 ? 7 : 14
-        if (frameCount % 14 === 0) {
+        const maxPackets = width < 768 ? 6 : 12
+        if (frameCount % 16 === 0) {
           spawnPacket(maxPackets, linkDist)
         }
 
@@ -313,18 +327,19 @@ export function BackgroundCanvas() {
 
           const px = a.x + dx * pkt.progress
           const py = a.y + dy * pkt.progress
-          const rgb = palette.nodeColors[pkt.colorIdx]
+          ctx.fillStyle = `rgb(${palette.nodeColors[pkt.colorIdx]})`
 
-          ctx.fillStyle = `rgba(${rgb}, ${palette.packetAlpha})`
+          ctx.globalAlpha = palette.packetAlpha
           ctx.beginPath()
           ctx.arc(px, py, 2.1, 0, Math.PI * 2)
           ctx.fill()
 
-          ctx.fillStyle = `rgba(${rgb}, 0.22)`
+          ctx.globalAlpha = 0.22
           ctx.beginPath()
           ctx.arc(px, py, 5.2, 0, Math.PI * 2)
           ctx.fill()
         }
+        ctx.globalAlpha = 1
       }
 
       // Draw nodes + arrival pulse rings
@@ -334,46 +349,35 @@ export function BackgroundCanvas() {
 
         if (n.pulse > 0) {
           const ringRadius = n.radius + (1 - n.pulse) * 11
-          ctx.strokeStyle = `rgba(${rgb}, ${(n.pulse * 0.42).toFixed(3)})`
+          ctx.strokeStyle = `rgb(${rgb})`
+          ctx.globalAlpha = n.pulse * 0.42
           ctx.lineWidth = 1
           ctx.beginPath()
           ctx.arc(n.x, n.y, ringRadius, 0, Math.PI * 2)
           ctx.stroke()
         }
 
-        ctx.fillStyle = `rgba(${rgb}, ${palette.nodeAlpha})`
+        ctx.fillStyle = `rgb(${rgb})`
+        ctx.globalAlpha = palette.nodeAlpha
         ctx.beginPath()
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2)
         ctx.fill()
       }
+      ctx.globalAlpha = 1
     }
+
+    resize()
+    window.addEventListener('resize', resize, { passive: true })
+    if (isFinePointer) {
+      document.addEventListener('mousemove', onMouseMove, { passive: true })
+      document.addEventListener('mouseleave', onMouseLeave)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
 
     if (prefersReducedMotion) {
       renderFrame(false)
-    } else {
-      const tick = () => {
-        if (isPaused) return
-        renderFrame(true)
-        rafId = requestAnimationFrame(tick)
-      }
-
-      const onVisibilityChange = () => {
-        if (document.visibilityState === 'hidden') {
-          isPaused = true
-          cancelAnimationFrame(rafId)
-        } else if (isPaused) {
-          isPaused = false
-          tick()
-        }
-      }
-
-      document.addEventListener('visibilitychange', onVisibilityChange)
-      tick()
-
       return () => {
-        cancelAnimationFrame(rafId)
         themeObserver.disconnect()
-        document.removeEventListener('visibilitychange', onVisibilityChange)
         window.removeEventListener('resize', resize)
         if (isFinePointer) {
           document.removeEventListener('mousemove', onMouseMove)
@@ -383,8 +387,45 @@ export function BackgroundCanvas() {
       }
     }
 
+    const tick = (now: number) => {
+      if (isPaused) return
+      if (!minFrameInterval || now - lastFrameTime >= minFrameInterval) {
+        lastFrameTime = now
+        renderFrame(true)
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+
+    const pause = () => {
+      if (isPaused) return
+      isPaused = true
+      cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+
+    const resume = () => {
+      if (!isPaused || document.visibilityState === 'hidden') return
+      isPaused = false
+      lastFrameTime = 0
+      rafId = requestAnimationFrame(tick)
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') pause()
+      else resume()
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('blur', pause)
+    window.addEventListener('focus', resume)
+    rafId = requestAnimationFrame(tick)
+
     return () => {
+      pause()
       themeObserver.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('blur', pause)
+      window.removeEventListener('focus', resume)
       window.removeEventListener('resize', resize)
       if (isFinePointer) {
         document.removeEventListener('mousemove', onMouseMove)
@@ -398,7 +439,7 @@ export function BackgroundCanvas() {
     <canvas
       ref={ref}
       id="bg-canvas"
-      aria-hidden
+      aria-hidden="true"
       style={{
         position: 'fixed',
         top: 0,

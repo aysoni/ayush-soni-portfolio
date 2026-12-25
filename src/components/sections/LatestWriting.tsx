@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { blogPosts } from '@/lib/data'
 import { cardVariant, staggerContainer } from '@/lib/motion'
+import { Icon } from '@/components/ui/Icon'
 
 export function LatestWriting() {
   return (
@@ -14,11 +15,11 @@ export function LatestWriting() {
           Latest <span>Articles</span>
         </div>
         <Link href="/blog/" className="writing-all-link">
-          View all posts <i className="fas fa-arrow-right" />
+          View all posts <Icon name="arrow-right" />
         </Link>
       </div>
 
-      <motion.div
+      <m.div
         className="writing-grid"
         variants={staggerContainer(0.12, 0.04)}
         initial="hidden"
@@ -26,7 +27,7 @@ export function LatestWriting() {
         viewport={{ once: true, amount: 0.15 }}
       >
         {blogPosts.map((post) => (
-          <motion.div key={post.slug} variants={cardVariant}>
+          <m.div key={post.slug} variants={cardVariant}>
             <Link href={`/blog/${post.slug}/`} className="writing-card">
               <div className="writing-tags">
                 {post.tags.map((tag) => (
@@ -44,10 +45,9 @@ export function LatestWriting() {
                 </span>
               </div>
             </Link>
-          </motion.div>
+          </m.div>
         ))}
-      </motion.div>
+      </m.div>
     </section>
   )
 }
-

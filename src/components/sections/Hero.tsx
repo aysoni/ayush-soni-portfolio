@@ -2,9 +2,10 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m } from 'framer-motion'
 import { personal, typedPhrases, heroStats } from '@/lib/data'
 import { fadeInUp, staggerContainer } from '@/lib/motion'
+import { Icon } from '@/components/ui/Icon'
 
 export function Hero() {
   const [phraseIndex, setPhraseIndex] = useState(0)
@@ -13,80 +14,58 @@ export function Hero() {
   const [activeTab, setActiveTab] = useState<'telemetry' | 'stack'>('telemetry')
 
   useEffect(() => {
-  const prefersReducedMotion = window.matchMedia(
-    '(prefers-reduced-motion: reduce)'
-  ).matches
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
 
-  // Accessibility: immediately show the first phrase
-  if (prefersReducedMotion) {
-    setDisplayedText(typedPhrases[0])
-    return
-  }
-
-  const currentPhrase = typedPhrases[phraseIndex]
-
-  // Timing
-  const typingSpeed = 110
-  const deletingSpeed = 75
-  const pauseAfterTyping = 2200
-  const pauseAfterDeleting = 500
-
-  // ── Phrase completely typed ──
-  if (!isDeleting && displayedText === currentPhrase) {
-    const timer = setTimeout(() => {
-      setIsDeleting(true)
-    }, pauseAfterTyping)
-
-    return () => clearTimeout(timer)
-  }
-
-  // ── Phrase completely deleted ──
-  if (isDeleting && displayedText === '') {
-    const timer = setTimeout(() => {
-      setIsDeleting(false)
-      setPhraseIndex(
-        (prev) => (prev + 1) % typedPhrases.length
-      )
-    }, pauseAfterDeleting)
-
-    return () => clearTimeout(timer)
-  }
-
-  // ── Type / delete one character ──
-  const timer = setTimeout(() => {
-    if (isDeleting) {
-      setDisplayedText(
-        currentPhrase.slice(
-          0,
-          displayedText.length - 1
-        )
-      )
-    } else {
-      setDisplayedText(
-        currentPhrase.slice(
-          0,
-          displayedText.length + 1
-        )
-      )
+    if (prefersReducedMotion) {
+      setDisplayedText(typedPhrases[0])
+      return
     }
-  }, isDeleting ? deletingSpeed : typingSpeed)
 
-  return () => clearTimeout(timer)
-}, [displayedText, isDeleting, phraseIndex])
+    const currentPhrase = typedPhrases[phraseIndex]
+    const typingSpeed = 110
+    const deletingSpeed = 75
+    const pauseAfterTyping = 2200
+    const pauseAfterDeleting = 500
+
+    if (!isDeleting && displayedText === currentPhrase) {
+      const timer = setTimeout(() => setIsDeleting(true), pauseAfterTyping)
+      return () => clearTimeout(timer)
+    }
+
+    if (isDeleting && displayedText === '') {
+      const timer = setTimeout(() => {
+        setIsDeleting(false)
+        setPhraseIndex((prev) => (prev + 1) % typedPhrases.length)
+      }, pauseAfterDeleting)
+      return () => clearTimeout(timer)
+    }
+
+    const timer = setTimeout(
+      () => {
+        setDisplayedText(
+          isDeleting
+            ? currentPhrase.slice(0, displayedText.length - 1)
+            : currentPhrase.slice(0, displayedText.length + 1)
+        )
+      },
+      isDeleting ? deletingSpeed : typingSpeed
+    )
+
+    return () => clearTimeout(timer)
+  }, [displayedText, isDeleting, phraseIndex])
 
   const downloadCv = async () => {
     const d = new Date()
     const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const month = String(d.getMonth() + 1).padStart(2, '0')
     const day = String(d.getDate()).padStart(2, '0')
-    const filename = `${personal.resumeFileBase}_${y}-${m}-${day}.pdf`
+    const filename = `${personal.resumeFileBase}_${y}-${month}-${day}.pdf`
 
     try {
       const res = await fetch(personal.resumePublicPath)
-
-      if (!res.ok) {
-        throw new Error('Resume not found')
-      }
+      if (!res.ok) throw new Error('Resume not found')
 
       const blob = await res.blob()
       const url = URL.createObjectURL(blob)
@@ -114,64 +93,50 @@ export function Hero() {
   return (
     <section className="hero" id="hero">
       <div className="hero-grid">
-        <motion.div
+        <m.div
           className="hero-content"
           variants={staggerContainer(0.12, 0.05)}
           initial="hidden"
           animate="visible"
         >
           {/* 1. Eyebrow */}
-          <motion.div
-            variants={fadeInUp}
-            className="hero-eyebrow"
-          >
+          <m.div variants={fadeInUp} className="hero-eyebrow">
             <span className="status-indicator" aria-hidden="true">
               <span className="status-dot" />
               <span className="status-pulse" />
             </span>
             Open to new opportunities
-          </motion.div>
+          </m.div>
 
           {/* 2. Name */}
-          <motion.h1
-            variants={fadeInUp}
-            className="hero-name"
-          >
+          <m.h1 variants={fadeInUp} className="hero-name">
             {firstName}
             <br />
             {restName.join(' ')}
-          </motion.h1>
+          </m.h1>
 
           {/* 3. Role / Typewriter */}
-          <motion.div
+          <m.div
             variants={fadeInUp}
             className="hero-role-wrap"
+            aria-label={`I am a ${typedPhrases.join(', ')}`}
           >
-            <span className="role-label">
+            <span className="role-label" aria-hidden="true">
               I AM A
             </span>
-
-            <span
-              className="role-text"
-              id="typed-text"
-            >
+            <span className="sr-only">I am a {typedPhrases[0]}</span>
+            <span className="role-text" id="typed-text" aria-hidden="true">
               {displayedText}
-              <span
-                className="typed-cursor"
-                aria-hidden="true"
-              >
+              <span className="typed-cursor" aria-hidden="true">
                 |
               </span>
             </span>
-          </motion.div>
+          </m.div>
 
           {/* 4. Location & Contact Details */}
-          <motion.div
-            variants={fadeInUp}
-            className="hero-location"
-          >
+          <m.div variants={fadeInUp} className="hero-location">
             <span>
-              <i className="fas fa-map-marker-alt" />
+              <Icon name="map-marker-alt" className="hero-loc-icon" />
               {personal.location}
             </span>
 
@@ -183,7 +148,7 @@ export function Hero() {
               href={`tel:${personal.phone.replace(/\s/g, '')}`}
               className="hero-loc-link"
             >
-              <i className="fas fa-phone" />
+              <Icon name="phone" className="hero-loc-icon" />
               {personal.phone}
             </a>
 
@@ -191,43 +156,30 @@ export function Hero() {
               |
             </span>
 
-            <a
-              href={`mailto:${personal.email}`}
-              className="hero-loc-link"
-            >
-              <i className="fas fa-envelope" />
+            <a href={`mailto:${personal.email}`} className="hero-loc-link">
+              <Icon name="envelope" className="hero-loc-icon" />
               {personal.email}
             </a>
-          </motion.div>
+          </m.div>
 
           {/* 5. Description & Actions */}
-          <motion.p
-            variants={fadeInUp}
-            className="hero-desc"
-            dangerouslySetInnerHTML={{
-              __html: `<strong>${personal.role}</strong> — ${personal.tagline}`,
-            }}
-          />
+          <m.p variants={fadeInUp} className="hero-desc">
+            <strong>{personal.role}</strong> — {personal.tagline}
+          </m.p>
 
-          <motion.div
-            variants={fadeInUp}
-            className="hero-actions"
-          >
+          <m.div variants={fadeInUp} className="hero-actions">
             <button
               type="button"
               className="btn-g"
               id="dl-cv"
               onClick={downloadCv}
             >
-              <i className="fas fa-download" />
+              <Icon name="download" />
               Download CV
             </button>
 
-            <Link
-              href="#projects"
-              className="btn-o"
-            >
-              <i className="fas fa-code-branch" />
+            <Link href="#projects" className="btn-o">
+              <Icon name="code-branch" />
               View Projects
             </Link>
 
@@ -240,7 +192,7 @@ export function Hero() {
                 aria-label="GitHub profile"
                 title="GitHub"
               >
-                <i className="fab fa-github" />
+                <Icon name="github" />
               </a>
               <a
                 href={personal.linkedin}
@@ -250,35 +202,24 @@ export function Hero() {
                 aria-label="LinkedIn profile"
                 title="LinkedIn"
               >
-                <i className="fab fa-linkedin-in" />
+                <Icon name="linkedin" />
               </a>
             </div>
-          </motion.div>
+          </m.div>
 
           {/* 6. Stats Grid */}
-          <motion.div
-            variants={fadeInUp}
-            className="hero-stats"
-          >
+          <m.div variants={fadeInUp} className="hero-stats">
             {heroStats.map((s) => (
-              <div
-                key={s.label}
-                className="stat"
-              >
-                <div className="stat-num">
-                  {s.value}
-                </div>
-
-                <div className="stat-label">
-                  {s.label}
-                </div>
+              <div key={s.label} className="stat">
+                <div className="stat-num">{s.value}</div>
+                <div className="stat-label">{s.label}</div>
               </div>
             ))}
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
 
         {/* Right Column: Backend Telemetry & Architecture Snapshot */}
-        <motion.aside
+        <m.aside
           className="hero-terminal"
           aria-label="Backend engineering profile snapshot"
           initial={{ opacity: 0, y: 24 }}
@@ -382,13 +323,13 @@ export function Hero() {
 
           <div className="ht-footer">
             <span className="ht-foot-note">
-              <i className="fas fa-shield-alt" /> SLA &amp; Production Systems
+              <Icon name="shield-alt" className="ht-foot-icon" /> SLA &amp; Production Systems
             </span>
             <Link href="/blog/" className="ht-foot-link">
               Read engineering notes →
             </Link>
           </div>
-        </motion.aside>
+        </m.aside>
       </div>
     </section>
   )

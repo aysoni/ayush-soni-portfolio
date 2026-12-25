@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { personal } from '@/lib/data'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 
@@ -18,9 +18,9 @@ const mainLinks = [
 export function Navbar() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [scrollProgress, setScrollProgress] = useState(0)
   const pathname = usePathname()
   const [activeSection, setActiveSection] = useState<string>('hero')
+  const progressRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
@@ -35,16 +35,42 @@ export function Navbar() {
   }, [open])
 
   useEffect(() => {
-    const onScroll = () => {
+    let maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+    let rafId = 0
+
+    const update = () => {
+      rafId = 0
       const y = window.scrollY
-      setScrolled(y > 24)
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight
-      setScrollProgress(docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0)
+      const isScrolled = y > 24
+      setScrolled((prev) => (prev === isScrolled ? prev : isScrolled))
+      if (progressRef.current) {
+        const progress = maxScroll > 0 ? Math.min(1, Math.max(0, y / maxScroll)) : 0
+        progressRef.current.style.transform = `scaleX(${progress})`
+      }
     }
-    onScroll()
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update)
+    }
+
+    const measure = () => {
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      onScroll()
+    }
+
+    measure()
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    resizeObserver?.observe(document.body)
+    window.addEventListener('resize', measure, { passive: true })
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      resizeObserver?.disconnect()
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [pathname])
 
   useEffect(() => {
     if (pathname?.startsWith('/blog')) {
@@ -52,24 +78,23 @@ export function Navbar() {
       return
     }
 
-    const sectionIds = ['hero', 'about', 'experience', 'skills', 'projects', 'contact']
-    const observers: IntersectionObserver[] = []
+    const sectionIds = ['hero', 'about', 'experience', 'skills', 'projects', 'writing', 'contact']
 
-    const observerCallback = (entries: IntersectionObserverEntry[]) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActiveSection(entry.target.id)
-        }
-      })
-    }
-
-    const observerOptions = {
-      root: null,
-      rootMargin: '-20% 0px -65% 0px',
-      threshold: 0,
-    }
-
-    const observer = new IntersectionObserver(observerCallback, observerOptions)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id
+            setActiveSection(id === 'writing' ? 'blog' : id)
+          }
+        })
+      },
+      {
+        root: null,
+        rootMargin: '-20% 0px -65% 0px',
+        threshold: 0,
+      }
+    )
 
     sectionIds.forEach((id) => {
       const el = document.getElementById(id)
@@ -79,7 +104,7 @@ export function Navbar() {
     return () => observer.disconnect()
   }, [pathname])
 
-  const toggleMenu = () => setOpen(!open)
+  const toggleMenu = () => setOpen((prev) => !prev)
   const closeMenu = () => setOpen(false)
 
   return (
@@ -109,13 +134,14 @@ export function Navbar() {
       {/* Navbar */}
       <nav id="navbar" className={scrolled ? 'scrolled' : ''}>
         <div
+          ref={progressRef}
           className="nav-progress"
-          aria-hidden
-          style={{ width: '100%', transform: `scaleX(${scrollProgress})` }}
+          aria-hidden="true"
+          style={{ width: '100%', transform: 'scaleX(0)' }}
         />
         {/* Logo */}
         <Link href="/" className="nav-logo">
-          <span className="king-crown" aria-hidden>
+          <span className="king-crown" aria-hidden="true">
             &lt;/&gt;
           </span>
           &nbsp;{personal.navLogo}

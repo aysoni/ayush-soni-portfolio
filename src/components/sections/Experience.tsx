@@ -1,9 +1,24 @@
 'use client'
 
 import { useRef } from 'react'
-import { motion, useScroll, useSpring } from 'framer-motion'
-import { experience, certifications } from '@/lib/data'
+import { m, useScroll, useSpring } from 'framer-motion'
+import { experience, certifications, type RichTextSegment } from '@/lib/data'
 import { cardVariant, fadeInUp, staggerContainer } from '@/lib/motion'
+import { Icon } from '@/components/ui/Icon'
+
+function renderSegments(segments: RichTextSegment[]) {
+  return segments.map((seg, i) => {
+    if (seg.tone === 'strong') return <strong key={i}>{seg.text}</strong>
+    if (seg.tone === 'highlight') {
+      return (
+        <span key={i} className="highlight">
+          {seg.text}
+        </span>
+      )
+    }
+    return seg.text
+  })
+}
 
 export function Experience() {
   const timelineRef = useRef<HTMLDivElement>(null)
@@ -27,20 +42,18 @@ export function Experience() {
       </div>
 
       <div ref={timelineRef} className="timeline">
-        {/* Static track */}
-        <div className="timeline-track" aria-hidden />
+        <div className="timeline-track" aria-hidden="true" />
 
-        {/* Scroll-linked dynamic beam */}
-        <motion.div
+        <m.div
           className="timeline-beam"
-          aria-hidden
+          aria-hidden="true"
           style={{
             scaleY,
             height: '100%',
           }}
         />
 
-        <motion.div
+        <m.div
           variants={staggerContainer(0.18, 0.05)}
           initial="hidden"
           whileInView="visible"
@@ -49,7 +62,7 @@ export function Experience() {
           {experience.map((exp) => {
             const isCurrent = exp.period.toLowerCase().includes('present')
             return (
-              <motion.div
+              <m.div
                 key={exp.role + exp.period}
                 className="exp-item"
                 variants={cardVariant}
@@ -58,7 +71,7 @@ export function Experience() {
                 <div className="exp-meta">
                   <span className="exp-company">{exp.company}</span>
                   <span className="exp-location">
-                    <i className="fas fa-map-marker-alt" /> {exp.location}
+                    <Icon name="map-marker-alt" className="exp-location-icon" /> {exp.location}
                   </span>
                   <span className={`exp-period ${isCurrent ? 'exp-period--active' : ''}`}>
                     {exp.period}
@@ -67,7 +80,7 @@ export function Experience() {
                 <div className="exp-role">{exp.role}</div>
                 <ul className="exp-bullets">
                   {exp.bullets.map((b, j) => (
-                    <li key={j} dangerouslySetInnerHTML={{ __html: b }} />
+                    <li key={j}>{renderSegments(b)}</li>
                   ))}
                 </ul>
 
@@ -88,24 +101,24 @@ export function Experience() {
                           ))}
                         </div>
                         <ul className="exp-project-metrics">
-                          {proj.metrics.map((m, k) => (
-                            <li key={k}>{m}</li>
+                          {proj.metrics.map((mItem, k) => (
+                            <li key={k}>{mItem}</li>
                           ))}
                         </ul>
                       </div>
                     ))}
                   </div>
                 )}
-              </motion.div>
+              </m.div>
             )
           })}
-        </motion.div>
+        </m.div>
       </div>
 
       <div className="sl" style={{ marginTop: 64 }}>
         Certifications
       </div>
-      <motion.div
+      <m.div
         className="cert-grid"
         variants={staggerContainer(0.12, 0.05)}
         initial="hidden"
@@ -113,17 +126,17 @@ export function Experience() {
         viewport={{ once: true, amount: 0.15 }}
       >
         {certifications.map((c) => (
-          <motion.div key={c.name} className="cert-card" variants={fadeInUp}>
+          <m.div key={c.name} className="cert-card" variants={fadeInUp}>
             <div className="cert-icon">
-              <i className={c.iconClass} />
+              <Icon name={c.iconName} />
             </div>
             <div>
               <div className="cert-name">{c.name}</div>
               <div className="cert-org">{c.issuer}</div>
             </div>
-          </motion.div>
+          </m.div>
         ))}
-      </motion.div>
+      </m.div>
     </section>
   )
 }
