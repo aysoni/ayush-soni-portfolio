@@ -6,6 +6,7 @@ import { m } from 'framer-motion'
 import { personal, typedPhrases, heroStats } from '@/lib/data'
 import { fadeInUp, staggerContainer } from '@/lib/motion'
 import { Icon } from '@/components/ui/Icon'
+import Image from 'next/image'
 
 export function Hero() {
   const [phraseIndex, setPhraseIndex] = useState(0)
@@ -232,10 +233,29 @@ export function Hero() {
               <span />
               <span />
             </div>
+
             <span className="ht-title">ayush@backend-prod:~</span>
+
             <span className="ht-badge">
               <span className="ht-badge-dot" aria-hidden="true" />
               ONLINE
+            </span>
+          </div>
+
+          <div
+            className="ht-profile-overlay"
+            role="group"
+            aria-label="Ayush Soni, Backend Engineer"
+          >
+            <span className="ht-profile-avatar">
+              <Image
+                src="/ayush-avatar.webp"
+                alt=""
+                width={96}
+                height={96}
+                sizes="96px"
+                priority
+              />
             </span>
           </div>
 
