@@ -1573,7 +1573,6 @@ section { padding: 100px 64px; }
 }
 
 .proj-modal-close:hover { border-color: var(--accent); color: var(--accent); }
-.proj-modal-desc { color: var(--text2); font-size: 0.92rem; line-height: 1.65; }
 .proj-modal-diagram .proj-diagram-wrap { padding: 12px; }
 
 /* Latest Writing Section */

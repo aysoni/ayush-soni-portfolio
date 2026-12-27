@@ -70,8 +70,6 @@ function ProjectCard({
 
       <div className="proj-desc">{project.desc}</div>
 
-      <ProjectDiagram type={project.diagramType} />
-
       <div className="proj-tech">
         {project.tech.map((t) => (
           <span key={t} className="tc">
@@ -219,26 +217,8 @@ export function Projects() {
                 </button>
               </div>
 
-              <p className="proj-modal-desc">{selectedProject.desc}</p>
-
               <div className="proj-modal-diagram">
                 <ProjectDiagram type={selectedProject.diagramType} expanded />
-              </div>
-
-              <div className="proj-tech">
-                {selectedProject.tech.map((t) => (
-                  <span key={t} className="tc">
-                    {t}
-                  </span>
-                ))}
-              </div>
-
-              <div className="proj-metrics">
-                {selectedProject.metrics.map((metric, idx) => (
-                  <div key={idx} className="proj-metric">
-                    {metric}
-                  </div>
-                ))}
               </div>
             </m.div>
           </m.div>
